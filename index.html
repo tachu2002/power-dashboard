@@ -2641,6 +2641,12 @@
     var body = document.getElementById("healthTableBody");
     if (!body) return;
     var rows = healthTableRows();
+    // 「危ない順」は状態(要対応→注意→良好)を優先し、同じ状態の中を持ち時間の短い順にする。
+    // 持ち時間だけで並べると、良好の行が要対応の行より上に挟まって見えた。
+    var tierOf = { bad: 0, warn: 1, ok: 2 };
+    rows = rows.map(function (r, i) { return { r: r, i: i, t: tierOf[healthStateOf(r)[1]] }; })
+      .sort(function (a, b) { return a.t - b.t || a.i - b.i; })
+      .map(function (x) { return x.r; });
     var html = rows.map(function (r) {
       var st = healthStateOf(r);
       var e = r.e;
@@ -2741,7 +2747,7 @@
     var note = document.getElementById("healthTableNote");
     if (note) {
       var stamp = batteryOutlookStamp();
-      note.textContent = "危ない順に並べています。左ほど「今すぐ困るか」、右ほど「これから困りそうか」です"
+      note.textContent = "危ない順（要対応→注意→良好、同じ状態の中は持ち時間の短い順）に並べています。左ほど「今すぐ困るか」、右ほど「これから困りそうか」です"
         + (batteryHealthState.days ? "（日次データ " + batteryHealthState.days + "日分）" : "")
         + (stamp ? "／持ち時間の最終計算 " + stamp : "") + "。";
     }
