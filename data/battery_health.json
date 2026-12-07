@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T05:20:08.751Z",
+  "generatedAt": "2026-12-07T06:30:05.829Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -182,7 +182,7 @@
         "days": 25,
         "tempC": 13.4,
         "whole": false,
-        "placeholder": false
+        "placeholder": true
       },
       "initialWindow": null,
       "spanDays": 178,
@@ -255,17 +255,18 @@
       ],
       "swaps": [
         "2026-11-04",
-        "2026-11-12"
+        "2026-11-12",
+        "2026-12-08"
       ],
-      "lastSwapAt": "2026-11-12",
-      "lastSwapTime": "2026-11-11T01:45:53.000Z",
-      "lastSwapVBefore": 12.031,
-      "lastSwapVAfter": 12.568,
-      "capAfterSwap": true,
-      "capStale": false,
-      "capPlaceholder": false,
-      "capDaysAfterSwap": 26,
-      "mvSpansSwap": true,
+      "lastSwapAt": "2026-12-08",
+      "lastSwapTime": "2026-12-07T05:35:07.000Z",
+      "lastSwapVBefore": 11.886,
+      "lastSwapVAfter": 12.656,
+      "capAfterSwap": false,
+      "capStale": true,
+      "capPlaceholder": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 100,
       "mvPerAhNow": 11.9,
@@ -274,39 +275,32 @@
       "nightGenMaxWh": 126,
       "capKeptFull": false,
       "degrade": {
-        "score": 3.3,
-        "grade": "replace",
-        "gradeLabel": "要交換",
-        "confidence": "高",
-        "fresh": false,
-        "estimated": false,
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
+        "confidence": "低",
+        "fresh": true,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 3.3,
-            "value": 23.9,
-            "text": "前夜の降下 12.2mV/hのままなら、11.79V → 下限11.5Vまで約24時間"
+            "score": 10,
+            "value": 88.3,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.11A × 標準の降下 12mV/Ah で、12.66V → 下限11.5Vまで約88時間"
           }
         ],
-        "reach": {
-          "recentDays": 3,
-          "recentMissed": 0,
-          "days": 18,
-          "hit": 17,
-          "rate": 0.944,
-          "lastDay": "2026-12-05",
-          "lastV": 13.15,
-          "medianV": 13.51
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-07",
-          "v0": 11.792,
+          "day": null,
+          "v0": 12.656,
           "floorV": 11.5,
-          "vPerH": 0.0122,
-          "hours": 23.9
+          "vPerH": 0.0131,
+          "hours": 88.3,
+          "estimated": true
         }
       }
     },
@@ -845,7 +839,7 @@
         12.093,
         12.168,
         12.119,
-        12.067
+        12.058
       ],
       "swaps": [
         "2026-07-03"
@@ -1444,7 +1438,7 @@
         12.168,
         12.26,
         12.207,
-        12.115
+        12.106
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -1590,7 +1584,7 @@
         11.913,
         12.031,
         11.97,
-        11.886
+        11.86
       ],
       "swaps": [
         "2026-09-10",
