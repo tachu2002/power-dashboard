@@ -390,8 +390,12 @@ export async function run() {
   const rowOf = (id) => ht.cells[ht.order.indexOf(id)];
   r.check("p8-h2 ボタンで開き、常時電源(cam12)を除いた拠点が並ぶ",
     ht.shown && ht.btn === "一覧を隠す" && ht.order.indexOf("cam12") < 0 && ht.order.length === 5, ht.order);
-  r.check("p8-h3 危ない順(持ち時間の短い順)に並べる",
-    ht.order[0] === "cam09" && ht.order[1] === "cam03" && ht.order.indexOf("cam13") === ht.order.length - 1, ht.order);
+  r.check("p8-h3 危ない順は、状態(要対応→注意→良好)の中を持ち時間の短い順に並べる",
+    ht.order.join() === "cam09,cam11,cam03,cam13,cam41", ht.order);
+  const tierOfPill = { "要対応": 0, "注意": 1, "良好": 2 };
+  const tiers = ht.pills.map((t) => tierOfPill[t]);
+  r.check("p8-h3b 危ない順は状態(要対応→注意→良好)を優先して並べる(良好の行が要対応の上に挟まらない)",
+    tiers.every((t, i) => i === 0 || tiers[i - 1] <= t), ht.pills);
   r.check("p8-h4 下限までの余裕は拠点ごとの下限で出す(cam03は9.5V基準で2.55V)",
     rowOf("cam03")[4].indexOf("2.55") >= 0 && rowOf("cam03")[4].indexOf("下限9.5V") > 0, rowOf("cam03").slice(3, 5));
   r.check("p8-h5 深放電した日を前30日と比べて増減の向きを出す",
