@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T04:20:07.224Z",
+  "generatedAt": "2026-12-07T05:20:08.751Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -3575,7 +3575,7 @@
         "days": 35,
         "tempC": 14,
         "whole": false,
-        "placeholder": false
+        "placeholder": true
       },
       "initialWindow": null,
       "spanDays": 178,
@@ -3648,16 +3648,17 @@
       ],
       "swaps": [
         "2026-09-11",
-        "2026-09-22"
+        "2026-09-22",
+        "2026-12-08"
       ],
-      "lastSwapAt": "2026-09-22",
-      "lastSwapTime": null,
-      "lastSwapVBefore": null,
-      "lastSwapVAfter": null,
-      "capAfterSwap": true,
-      "capStale": false,
-      "capPlaceholder": false,
-      "capDaysAfterSwap": 77,
+      "lastSwapAt": "2026-12-08",
+      "lastSwapTime": "2026-12-07T05:11:19.000Z",
+      "lastSwapVBefore": 11.935,
+      "lastSwapVAfter": 12.418,
+      "capAfterSwap": false,
+      "capStale": true,
+      "capPlaceholder": true,
+      "capDaysAfterSwap": 0,
       "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 95,
@@ -3667,39 +3668,32 @@
       "nightGenMaxWh": 146,
       "capKeptFull": false,
       "degrade": {
-        "score": 6.9,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
-        "confidence": "高",
-        "fresh": false,
-        "estimated": false,
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
+        "confidence": "低",
+        "fresh": true,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 6.9,
-            "value": 37,
-            "text": "前夜の降下 12.0mV/hのままなら、11.94V → 下限11.5Vまで約37時間"
+            "score": 10,
+            "value": 78.9,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 0.99A × 標準の降下 12mV/Ah で、12.42V → 下限11.5Vまで約79時間"
           }
         ],
-        "reach": {
-          "recentDays": 3,
-          "recentMissed": 1,
-          "days": 20,
-          "hit": 18,
-          "rate": 0.9,
-          "lastDay": "2026-12-05",
-          "lastV": 13.47,
-          "medianV": 13.47
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-07",
-          "v0": 11.944,
+          "day": null,
+          "v0": 12.418,
           "floorV": 11.5,
-          "vPerH": 0.012,
-          "hours": 37
+          "vPerH": 0.0116,
+          "hours": 78.9,
+          "estimated": true
         }
       }
     },
