@@ -960,9 +960,9 @@ export async function run() {
     r.check("s23-k 点数は小数1桁で0〜10に収まり、容量・朝の回復は使わない",
       ["a", "miss", "fast", "once"].every((id) => D(id).score >= 0 && D(id).score <= 10 && Math.abs(D(id).score * 10 - Math.round(D(id).score * 10)) < 1e-9)
       && D("a").parts.every((q) => q.key === "floor"), D("a").parts.map((q) => q.key));
-    r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/中村橋10.5V)",
+    r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/中村橋/桜川10.5V)",
       M.batteryFloorVoltage("cam11") === 11.5 && M.batteryFloorVoltage("cam03") === 9.5
-      && ["cam14", "cam09", "cam43", "cam52"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
+      && ["cam14", "cam09", "cam43", "cam52", "cam42"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
   }
   // 曇りが続いた直後の最初の晴れ間は、深く放電した電池が戻りきれないので「届かなかった」と数えない
   {
