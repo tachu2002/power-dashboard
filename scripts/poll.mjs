@@ -1300,7 +1300,7 @@ function computeBatteryEndurance(store, longTerm) {
  * -----------------------------------------------------------------------
  * 点数にするのは次の1つだけ(容量・朝の回復・満充電への到達は点数に入れない)。
  *   下限までの放電 … 前夜(0:00〜4:00)の電圧降下の速さのまま下がり続けたとき、0時の電圧から
- *      その拠点の下限電圧(北沢9.5V／多呂・梅名2号・芝橋・中村橋10.5V／既定11.5V)まで何時間かかるか。
+ *      その拠点の下限電圧(北沢9.5V／多呂・梅名2号・芝橋・中村橋・桜川10.5V／既定11.5V)まで何時間かかるか。
  *      48時間以上=10点、12時間以下=0点。
  * 「論外」(fail13)は点数ではなく目印: 晴れた日の日中に、一度も満充電(端子電圧13V以上)へ届いていない電池。
  *      全拠点は同じ地域で日射が共通なので、全拠点の半分以上が13Vに届き、前日もそうだった日を「晴れた日」とする
@@ -1310,7 +1310,7 @@ function computeBatteryEndurance(store, longTerm) {
  * 交換後の実測が少ないうちは確度を「低」にし、交換後の夜がまだ無ければ、消費電流と全拠点の標準的な放電の速さから見込む。
  * 電池が底を尽きると機器が止まるので、止まる前に劣化の早い電池を見つけて交換するためのランキング。 */
 const BATTERY_FLOOR_DEFAULT_V = 11.5;
-const BATTERY_FLOOR_OVERRIDE_V = { cam03: 9.5, cam14: 10.5, cam09: 10.5, cam43: 10.5, cam52: 10.5 };   // index.html の BATTERY_EMPTY_VOLTAGE_OVERRIDE と同じ
+const BATTERY_FLOOR_OVERRIDE_V = { cam03: 9.5, cam14: 10.5, cam09: 10.5, cam43: 10.5, cam52: 10.5, cam42: 10.5 };   // index.html の BATTERY_EMPTY_VOLTAGE_OVERRIDE と同じ
 const DEGRADE_REACH_V = 13.0;
 const DEGRADE_REACH_WINDOW_DAYS = 30;    // 数える日数(当日は途中なので入れない)
 const DEGRADE_REACH_MIN_DAYS = 8;        // 晴れた日が何日あれば割合で採点するか
