@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T09:00:05.229Z",
+  "generatedAt": "2026-12-09T10:10:07.338Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -241,7 +241,7 @@
         11.79,
         11.719,
         12.304,
-        12.097
+        12.093
       ],
       "swaps": [
         "2026-11-04",
@@ -671,7 +671,7 @@
         12.242,
         12.009,
         11.842,
-        11.574
+        11.543
       ],
       "swaps": [
         "2026-09-10",
@@ -821,7 +821,7 @@
         12.119,
         12.04,
         11.961,
-        11.838
+        11.829
       ],
       "swaps": [
         "2026-07-03"
@@ -1115,7 +1115,7 @@
         12.365,
         12.234,
         12.119,
-        11.899
+        11.882
       ],
       "swaps": [
         "2026-11-04"
@@ -1268,7 +1268,7 @@
         12.146,
         12.018,
         11.891,
-        11.741
+        11.728
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -1414,7 +1414,7 @@
         12.207,
         12.067,
         11.913,
-        11.728
+        11.71
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -1560,7 +1560,7 @@
         11.97,
         11.86,
         12.278,
-        12.071
+        12.049
       ],
       "swaps": [
         "2026-09-10",
@@ -1858,7 +1858,7 @@
         12.159,
         12.018,
         11.904,
-        11.79
+        11.785
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -2395,7 +2395,7 @@
         12.273,
         12.106,
         11.948,
-        11.645
+        11.627
       ],
       "swaps": [
         "2026-09-10",
@@ -2554,7 +2554,7 @@
         12.119,
         11.992,
         11.869,
-        11.732
+        11.715
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -2631,7 +2631,7 @@
         "days": 35,
         "tempC": 13.9,
         "whole": false,
-        "placeholder": false
+        "placeholder": true
       },
       "initialWindow": null,
       "spanDays": 180,
@@ -2700,17 +2700,19 @@
         12.027,
         11.904,
         11.768,
-        11.627
+        11.623
       ],
-      "swaps": [],
-      "lastSwapAt": null,
-      "lastSwapTime": null,
-      "lastSwapVBefore": null,
-      "lastSwapVAfter": null,
+      "swaps": [
+        "2026-12-10"
+      ],
+      "lastSwapAt": "2026-12-10",
+      "lastSwapTime": "2026-12-09T10:00:12.000Z",
+      "lastSwapVBefore": 11.623,
+      "lastSwapVAfter": 12.44,
       "capAfterSwap": false,
-      "capStale": false,
-      "capPlaceholder": false,
-      "capDaysAfterSwap": null,
+      "capStale": true,
+      "capPlaceholder": true,
+      "capDaysAfterSwap": 0,
       "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 103,
@@ -2720,39 +2722,32 @@
       "nightGenMaxWh": 142,
       "capKeptFull": false,
       "degrade": {
-        "score": 1.5,
-        "grade": "replace",
-        "gradeLabel": "要交換",
-        "confidence": "高",
-        "fresh": false,
-        "estimated": false,
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
+        "confidence": "低",
+        "fresh": true,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 1.5,
-            "value": 17.4,
-            "text": "前夜の降下 19.2mV/hのままなら、11.83V → 下限11.5Vまで約17時間"
+            "score": 10,
+            "value": 64.1,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.25A × 標準の降下 12mV/Ah で、12.44V → 下限11.5Vまで約64時間"
           }
         ],
-        "reach": {
-          "recentDays": 3,
-          "recentMissed": 1,
-          "days": 18,
-          "hit": 17,
-          "rate": 0.944,
-          "lastDay": "2026-12-05",
-          "lastV": 13.53,
-          "medianV": 13.54
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-09",
-          "v0": 11.834,
+          "day": null,
+          "v0": 12.44,
           "floorV": 11.5,
-          "vPerH": 0.0192,
-          "hours": 17.4
+          "vPerH": 0.0147,
+          "hours": 64.1,
+          "estimated": true
         }
       }
     },
@@ -2846,7 +2841,7 @@
         12.291,
         12.119,
         11.965,
-        11.763
+        11.737
       ],
       "swaps": [
         "2026-09-13",
@@ -3304,7 +3299,7 @@
         12.273,
         12.146,
         12.018,
-        11.842
+        11.825
       ],
       "swaps": [
         "2026-09-10"
@@ -3452,7 +3447,7 @@
         12.357,
         12.26,
         12.159,
-        12.027
+        12.014
       ],
       "swaps": [
         "2026-09-29",
@@ -3746,7 +3741,7 @@
         12.352,
         12.229,
         12.097,
-        11.952
+        11.939
       ],
       "swaps": [
         "2026-09-11",
