@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:43:44.066Z",
+  "generatedAt": "2026-12-09T05:50:04.929Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -392,7 +392,7 @@
         12.291,
         12.216,
         12.132,
-        12.137
+        12.124
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -681,7 +681,7 @@
         12.242,
         12.009,
         11.842,
-        11.645
+        11.636
       ],
       "swaps": [
         "2026-09-10",
@@ -831,7 +831,7 @@
         12.119,
         12.04,
         11.961,
-        11.899
+        11.873
       ],
       "swaps": [
         "2026-07-03"
@@ -986,17 +986,18 @@
         "2026-09-13",
         "2026-10-27",
         "2026-11-06",
-        "2026-12-04"
+        "2026-12-04",
+        "2026-12-10"
       ],
-      "lastSwapAt": "2026-12-04",
-      "lastSwapTime": null,
-      "lastSwapVBefore": null,
-      "lastSwapVAfter": null,
+      "lastSwapAt": "2026-12-10",
+      "lastSwapTime": "2026-12-09T04:45:35.000Z",
+      "lastSwapVBefore": 11.71,
+      "lastSwapVAfter": 12.462,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 6,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 117,
       "mvPerAhNow": 10.4,
@@ -1005,39 +1006,32 @@
       "nightGenMaxWh": 172,
       "capKeptFull": false,
       "degrade": {
-        "score": 1.1,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 1.1,
-            "value": 16.1,
-            "text": "前夜の降下 18.1mV/hのままなら、11.79V → 下限11.5Vまで約16時間"
+            "score": 10,
+            "value": 48.2,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.71A × 標準の降下 12mV/Ah で、12.46V → 下限11.5Vまで約48時間"
           }
         ],
-        "reach": {
-          "recentDays": 2,
-          "recentMissed": 0,
-          "days": 2,
-          "hit": 2,
-          "rate": 1,
-          "lastDay": "2026-12-05",
-          "lastV": 13.57,
-          "medianV": 13.57
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-09",
-          "v0": 11.791,
+          "day": null,
+          "v0": 12.462,
           "floorV": 11.5,
-          "vPerH": 0.0181,
-          "hours": 16.1
+          "vPerH": 0.02,
+          "hours": 48.2,
+          "estimated": true
         }
       }
     },
@@ -1430,7 +1424,7 @@
         12.207,
         12.067,
         11.913,
-        11.807
+        11.79
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -1576,7 +1570,7 @@
         11.97,
         11.86,
         12.278,
-        12.119
+        12.115
       ],
       "swaps": [
         "2026-09-10",
@@ -1874,7 +1868,7 @@
         12.159,
         12.018,
         11.904,
-        11.895
+        11.856
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -3468,7 +3462,7 @@
         12.357,
         12.26,
         12.159,
-        12.093
+        12.089
       ],
       "swaps": [
         "2026-09-29",
@@ -3618,7 +3612,7 @@
         11.943,
         11.825,
         11.952,
-        11.781
+        11.759
       ],
       "swaps": [
         "2026-09-11",
@@ -3759,7 +3753,7 @@
         12.352,
         12.229,
         12.097,
-        12.04
+        12.018
       ],
       "swaps": [
         "2026-09-11",
