@@ -6196,6 +6196,7 @@
     return pct === null ? null : Math.round(pct);
   }
   var EMPTY_MARGIN_V = 0.05;     // 下限+0.05V 以下なら下限に達したとみなす(計測の丸め分)
+  var LOAD_RUNNING_MIN_W = 1;    // ふだんの消費がこれ未満の拠点は、負荷での復帰判定をしない
   var EMPTY_RECOVER_V = 0.8;     // 負荷の値が無い拠点は、下限+0.8V を超えたら充電で戻ったとみなす
   /* 電池切れ = 実測の電圧が下限電圧に達した(直近24時間)。負荷(カメラ等)が戻るまで電池切れとする。
      多呂樋管 9/30: 3:13 に 10.546V(下限10.5V)に達し、4:34 に負荷が切れて電圧は11.3Vに戻ったが、
@@ -6216,8 +6217,15 @@
     var loadRef = null;                                   // 下限に達したときに動いていた負荷
     for (var k = first; k >= 0; k--) { if (typeof list[k].loadW === "number") { loadRef = list[k].loadW; break; } }
     if (last.bat > floor + EMPTY_MARGIN_V) {
-      if (typeof loadRef === "number" && loadRef >= LOAD_CUT_MIN_BEFORE_W && typeof last.loadW === "number") {
-        if (last.loadW >= loadRef * LOAD_CUT_RATIO) return null;      // 負荷が戻った=復帰
+      // 「動いている」かどうかの基準になる負荷。下限に達したときの負荷が5W以上ならそれ、
+      // 無い・小さいときは、その拠点のふだんの消費(夜間電流×12V)を使う。
+      // (竹倉用水路は消費が約4Wしかなく、固定の5Wを基準にすると、動いていても「停止中」になった)
+      var eNormal = batteryHealthEntry(siteId);
+      var normalW = eNormal && typeof eNormal.nightA === "number" ? eNormal.nightA * STOP_NOMINAL_V : null;
+      var refW = (typeof loadRef === "number" && loadRef >= LOAD_CUT_MIN_BEFORE_W) ? loadRef
+        : (normalW !== null && normalW >= LOAD_RUNNING_MIN_W ? normalW : null);
+      if (refW !== null && typeof last.loadW === "number") {
+        if (last.loadW >= refW * LOAD_CUT_RATIO) return null;      // 負荷が戻った=復帰
       } else if (last.bat >= floor + EMPTY_RECOVER_V) {
         return null;                                                  // 充電で十分戻った
       } else if (typeof last.loadW === "number" && last.loadW >= LOAD_CUT_MIN_BEFORE_W) {
@@ -7613,7 +7621,7 @@
     createEnduranceChart: createEnduranceChart,
     detectIntradaySwap: detectIntradaySwap, sameDaySwap: sameDaySwap, currentSocFor: currentSocFor,
     scanVoltageSteps: scanVoltageSteps, currentLoadCut: currentLoadCut,
-    currentEmpty: currentEmpty, siteSocPct: siteSocPct, currentStop: currentStop, relayListSince: relayListSince,
+    batteryHealthState: batteryHealthState, currentEmpty: currentEmpty, siteSocPct: siteSocPct, currentStop: currentStop, relayListSince: relayListSince,
     getHealthRenderCount: function () { return healthRenderCount; },
     renderHealthTable: renderHealthTable, healthTableRows: healthTableRows,
     renderRankCard: renderRankCard, degradeRows: degradeRows,
