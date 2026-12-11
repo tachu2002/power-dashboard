@@ -1054,6 +1054,19 @@ export async function run() {
       s.points = asOther(keep).concat([pt(600, 10.55, null), pt(400, 10.9, null), pt(30, 11.2, 1.5), pt(20, 11.2, 1.5), pt(10, 11.2, 1.5)]);
       out.cutNoRef = !!d.currentEmpty("cam14");
     } finally { s.points = keep; }
+    // 消費が約4Wしかない拠点(竹倉用水路 cam45)は、動いていても固定の5W基準では「停止中」になった
+    const s45 = d.siteStates.cam45, keep45 = s45.points.slice();
+    const hs = d.batteryHealthState.sites, had45 = hs.cam45;
+    hs.cam45 = { nightA: 0.344 };
+    try {
+      const pt45 = (minAgo, bat, load) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: 0, bat, loadW: load, via: VIA });
+      s45.points = asOther(keep45).concat([pt45(600, 11.52, 4.1), pt45(400, 12.15, 4.1), pt45(30, 11.98, 4.0), pt45(20, 11.98, 4.0), pt45(10, 11.97, 4.1)]);
+      out.lowLoadRunning = d.currentEmpty("cam45");
+      out.lowLoadStop = (d.currentStop("cam45") || {}).kind || null;
+      // 負荷が約0Wに落ちたままなら、従来どおり電池切れ
+      s45.points = asOther(keep45).concat([pt45(600, 11.52, 4.1), pt45(400, 12.15, 0.3), pt45(30, 11.98, 0.3), pt45(20, 11.97, 0.4), pt45(10, 11.97, 0.3)]);
+      out.lowLoadCut = !!d.currentEmpty("cam45");
+    } finally { s45.points = keep45; if (had45) hs.cam45 = had45; else delete hs.cam45; }
     return out;
   });
   r.check("f11-a 残量は下限電圧を0%・12.70Vを100%として出す(拠点ごとに下限が違う)",
@@ -1064,6 +1077,9 @@ export async function run() {
   r.check("f11-c 下限より上なら、11.36Vを下回っていても電池切れにしない", floorCheck.above === null, floorCheck.above);
   r.check("f11-c2 いま負荷が動いていれば、下限に達した記録があっても「停止中(電池切れ)」にしない。負荷が切れたままなら電池切れ",
     floorCheck.runningNoRef === null && floorCheck.cutNoRef === true, [floorCheck.runningNoRef, floorCheck.cutNoRef]);
+  r.check("f11-c4 消費が約4Wの拠点(竹倉用水路)は、動いていれば停止中にしない。負荷が0Wに落ちたままなら電池切れ",
+    floorCheck.lowLoadRunning === null && floorCheck.lowLoadStop === null && floorCheck.lowLoadCut === true,
+    [floorCheck.lowLoadRunning, floorCheck.lowLoadStop, floorCheck.lowLoadCut]);
   // 0時の基準電圧に欠測(0V)が混ざって8Vなど異常値になっていても、残量は実測の0時前後の電圧から出す(多呂樋管で残量0%・あと0.2hと出た不具合)
   const v0Glitch = await page3.evaluate(() => {
     const d = window.__dashboardDebug;
