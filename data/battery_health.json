@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T23:17:39.625Z",
+  "generatedAt": "2026-12-12T00:20:08.434Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -1680,17 +1680,18 @@
         "2026-11-19",
         "2026-11-23",
         "2026-12-05",
-        "2026-12-10"
+        "2026-12-10",
+        "2026-12-13"
       ],
-      "lastSwapAt": "2026-12-10",
-      "lastSwapTime": "2026-12-09T03:22:34.000Z",
-      "lastSwapVBefore": 11.684,
-      "lastSwapVAfter": 12.616,
+      "lastSwapAt": "2026-12-13",
+      "lastSwapTime": "2026-12-12T00:06:16.000Z",
+      "lastSwapVBefore": 11.491,
+      "lastSwapVAfter": 12.801,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 3,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 130,
       "mvPerAhNow": 10.5,
@@ -1704,7 +1705,7 @@
         "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
@@ -1712,17 +1713,19 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 49.6,
-            "text": "前夜の降下 24.2mV/hのままなら、11.70V → 下限10.5Vまで約50時間"
+            "value": 145.9,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.38A × 標準の降下 11mV/Ah で、12.80V → 下限10.5Vまで約146時間"
           }
         ],
         "reach": null,
         "floor": {
-          "day": "2026-12-12",
-          "v0": 11.702,
+          "day": null,
+          "v0": 12.801,
           "floorV": 10.5,
-          "vPerH": 0.0242,
-          "hours": 49.6
+          "vPerH": 0.0158,
+          "hours": 145.9,
+          "estimated": true
         }
       }
     },
@@ -2088,7 +2091,7 @@
         13.39,
         13.394,
         13.385,
-        13.39
+        13.385
       ],
       "swaps": [],
       "lastSwapAt": null,
