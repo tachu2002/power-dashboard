@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T20:20:05.824Z",
+  "generatedAt": "2026-12-13T06:23:11.736Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -8,7 +8,7 @@
   "tempRefC": 25,
   "tempCoefPerC": 0.006,
   "longTermFrom": "2026-06-13",
-  "longTermTo": "2026-12-11",
+  "longTermTo": "2026-12-12",
   "sites": {
     "cam11": {
       "days": 184,
@@ -35,10 +35,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 30.3,
+      "pvPeakNowW": 30.4,
       "pvPeakInitialW": 26.6,
-      "loadWhPerDay": 84.2,
-      "genWhPerDay": 127,
+      "loadWhPerDay": 84.3,
+      "genWhPerDay": 126.5,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.23,
@@ -100,7 +100,7 @@
         11.851,
         11.781,
         12.106,
-        12.071
+        12.058
       ],
       "swaps": [
         "2026-12-10",
@@ -177,8 +177,8 @@
       "spanDays": 184,
       "pvPeakNowW": 30.2,
       "pvPeakInitialW": 28.7,
-      "loadWhPerDay": 92.9,
-      "genWhPerDay": 100.7,
+      "loadWhPerDay": 93,
+      "genWhPerDay": 101.2,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.25,
@@ -240,7 +240,7 @@
         11.816,
         11.746,
         11.842,
-        11.803
+        11.794
       ],
       "swaps": [
         "2026-11-04",
@@ -310,16 +310,16 @@
         "from": "2026-09-20",
         "to": "2026-12-13",
         "days": 23,
-        "tempC": 17.3,
+        "tempC": 17.2,
         "whole": false,
         "placeholder": false
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 11.5,
+      "pvPeakNowW": 11.9,
       "pvPeakInitialW": 9.4,
       "loadWhPerDay": 16.1,
-      "genWhPerDay": 27.4,
+      "genWhPerDay": 27.8,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.43,
@@ -381,7 +381,7 @@
         11.891,
         11.847,
         11.763,
-        11.97
+        11.939
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -394,10 +394,10 @@
       "capDaysAfterSwap": null,
       "mvSpansSwap": false,
       "ratedAh": 20,
-      "sohPct": 62,
-      "mvPerAhNow": 119,
+      "sohPct": 63,
+      "mvPerAhNow": 116.4,
       "mvPerAhPrev": null,
-      "nightNights": 5,
+      "nightNights": 4,
       "nightGenMaxWh": 29,
       "capKeptFull": false,
       "degrade": {
@@ -462,10 +462,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 28.7,
+      "pvPeakNowW": 29,
       "pvPeakInitialW": 29,
       "loadWhPerDay": 78.5,
-      "genWhPerDay": 129.2,
+      "genWhPerDay": 134.1,
       "vminFrom": "2026-10-15",
       "vminDays": [
         11.98,
@@ -527,7 +527,7 @@
         12.198,
         12.049,
         11.948,
-        11.996
+        11.983
       ],
       "swaps": [
         "2026-11-22",
@@ -602,10 +602,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 29.7,
+      "pvPeakNowW": 29.8,
       "pvPeakInitialW": 28.6,
-      "loadWhPerDay": 90.8,
-      "genWhPerDay": 145.9,
+      "loadWhPerDay": 90.7,
+      "genWhPerDay": 145.1,
       "vminFrom": "2026-10-15",
       "vminDays": [
         11.89,
@@ -667,7 +667,7 @@
         11.183,
         11.816,
         11.583,
-        11.601
+        11.508
       ],
       "swaps": [
         "2026-09-10",
@@ -689,7 +689,7 @@
       "mvPerAhNow": 15.9,
       "mvPerAhPrev": 17.6,
       "nightNights": 24,
-      "nightGenMaxWh": 163,
+      "nightGenMaxWh": 162,
       "capKeptFull": false,
       "degrade": {
         "score": 10,
@@ -744,10 +744,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 13.4,
+      "pvPeakNowW": 13.7,
       "pvPeakInitialW": 8.6,
       "loadWhPerDay": 32.1,
-      "genWhPerDay": 59,
+      "genWhPerDay": 58.8,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.26,
@@ -809,7 +809,7 @@
         11.671,
         11.587,
         11.539,
-        11.618
+        11.596
       ],
       "swaps": [
         "2026-07-03"
@@ -825,9 +825,9 @@
       "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 60,
-      "mvPerAhNow": 24.1,
-      "mvPerAhPrev": 15.1,
-      "nightNights": 18,
+      "mvPerAhNow": 23.3,
+      "mvPerAhPrev": 17,
+      "nightNights": 17,
       "nightGenMaxWh": 47,
       "capKeptFull": false,
       "degrade": {
@@ -892,10 +892,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 28.8,
+      "pvPeakNowW": 28.9,
       "pvPeakInitialW": 28.8,
-      "loadWhPerDay": 115,
-      "genWhPerDay": 153.5,
+      "loadWhPerDay": 115.1,
+      "genWhPerDay": 146.6,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12,
@@ -957,7 +957,7 @@
         11.79,
         11.675,
         12.339,
-        12.256
+        12.234
       ],
       "swaps": [
         "2026-07-04",
@@ -981,7 +981,7 @@
       "mvPerAhNow": 10.4,
       "mvPerAhPrev": 10.7,
       "nightNights": 18,
-      "nightGenMaxWh": 171,
+      "nightGenMaxWh": 170,
       "capKeptFull": false,
       "degrade": {
         "score": 9.4,
@@ -1039,7 +1039,7 @@
       "pvPeakNowW": 30.4,
       "pvPeakInitialW": 27.3,
       "loadWhPerDay": 109.4,
-      "genWhPerDay": 135.6,
+      "genWhPerDay": 132.8,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.1,
@@ -1101,7 +1101,7 @@
         11.759,
         11.987,
         11.851,
-        11.864
+        11.847
       ],
       "swaps": [
         "2026-11-04",
@@ -1176,10 +1176,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 31,
+      "pvPeakNowW": 31.1,
       "pvPeakInitialW": 25.6,
-      "loadWhPerDay": 105.7,
-      "genWhPerDay": 151.1,
+      "loadWhPerDay": 105.8,
+      "genWhPerDay": 150.9,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.35,
@@ -1241,7 +1241,7 @@
         11.587,
         11.807,
         11.886,
-        11.921
+        11.913
       ],
       "swaps": [
         "2026-12-11",
@@ -1258,9 +1258,9 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 93,
-      "mvPerAhNow": 8.3,
-      "mvPerAhPrev": 6.5,
-      "nightNights": 17,
+      "mvPerAhNow": 8.2,
+      "mvPerAhPrev": 7,
+      "nightNights": 16,
       "nightGenMaxWh": 137,
       "capKeptFull": false,
       "degrade": {
@@ -1316,10 +1316,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 11.9,
+      "pvPeakNowW": 12.1,
       "pvPeakInitialW": 14.2,
       "loadWhPerDay": 29.8,
-      "genWhPerDay": 60.7,
+      "genWhPerDay": 59.2,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.39,
@@ -1381,7 +1381,7 @@
         11.508,
         11.895,
         11.662,
-        12.023
+        12.009
       ],
       "swaps": [
         "2026-12-11",
@@ -1456,10 +1456,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 32.5,
+      "pvPeakNowW": 32.4,
       "pvPeakInitialW": 21.8,
-      "loadWhPerDay": 93.1,
-      "genWhPerDay": 161.8,
+      "loadWhPerDay": 93.4,
+      "genWhPerDay": 164,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.2,
@@ -1521,7 +1521,7 @@
         11.75,
         11.561,
         11.412,
-        11.737
+        11.719
       ],
       "swaps": [
         "2026-09-10",
@@ -1539,8 +1539,8 @@
       "ratedAh": 50,
       "sohPct": 119,
       "mvPerAhNow": 13.6,
-      "mvPerAhPrev": 15.2,
-      "nightNights": 17,
+      "mvPerAhPrev": 16.6,
+      "nightNights": 16,
       "nightGenMaxWh": 139,
       "capKeptFull": false,
       "degrade": {
@@ -1607,8 +1607,8 @@
       "spanDays": 184,
       "pvPeakNowW": 28.8,
       "pvPeakInitialW": 29.3,
-      "loadWhPerDay": 111.4,
-      "genWhPerDay": 140.3,
+      "loadWhPerDay": 111.5,
+      "genWhPerDay": 140.1,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.25,
@@ -1670,7 +1670,7 @@
         11.948,
         11.768,
         10.642,
-        12.08
+        12.058
       ],
       "swaps": [
         "2026-07-02",
@@ -1698,7 +1698,7 @@
       "mvPerAhNow": 11.4,
       "mvPerAhPrev": 8.9,
       "nightNights": 19,
-      "nightGenMaxWh": 140,
+      "nightGenMaxWh": 139,
       "capKeptFull": false,
       "degrade": {
         "score": 10,
@@ -1756,7 +1756,7 @@
       "pvPeakNowW": 30.4,
       "pvPeakInitialW": 28.4,
       "loadWhPerDay": 90.7,
-      "genWhPerDay": 127,
+      "genWhPerDay": 128.7,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.44,
@@ -1831,13 +1831,13 @@
       "capStale": true,
       "capPlaceholder": true,
       "capDaysAfterSwap": 3,
-      "mvSpansSwap": true,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 79,
-      "mvPerAhNow": 15.5,
-      "mvPerAhPrev": 8.5,
-      "nightNights": 16,
-      "nightGenMaxWh": 136,
+      "mvPerAhNow": 14.2,
+      "mvPerAhPrev": null,
+      "nightNights": 15,
+      "nightGenMaxWh": 137,
       "capKeptFull": false,
       "degrade": {
         "score": 0,
@@ -1892,10 +1892,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 28.4,
+      "pvPeakNowW": 28.6,
       "pvPeakInitialW": 27,
-      "loadWhPerDay": 84.3,
-      "genWhPerDay": 106.5,
+      "loadWhPerDay": 84.2,
+      "genWhPerDay": 107.8,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.2,
@@ -1957,7 +1957,7 @@
         12.04,
         11.926,
         11.794,
-        11.671
+        11.653
       ],
       "swaps": [
         "2026-10-01",
@@ -1975,9 +1975,9 @@
       "ratedAh": 50,
       "sohPct": 85,
       "mvPerAhNow": 15.7,
-      "mvPerAhPrev": 13.8,
-      "nightNights": 25,
-      "nightGenMaxWh": 121,
+      "mvPerAhPrev": 13.3,
+      "nightNights": 24,
+      "nightGenMaxWh": 120,
       "capKeptFull": false,
       "degrade": {
         "score": 0.2,
@@ -2090,7 +2090,7 @@
         13.394,
         13.385,
         13.381,
-        13.42
+        13.385
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -2135,10 +2135,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 30.9,
+      "pvPeakNowW": 31,
       "pvPeakInitialW": 24.6,
-      "loadWhPerDay": 100.2,
-      "genWhPerDay": 103.3,
+      "loadWhPerDay": 100.4,
+      "genWhPerDay": 105.7,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.09,
@@ -2200,7 +2200,7 @@
         11.543,
         12.001,
         11.913,
-        12.062
+        12.045
       ],
       "swaps": [
         "2026-12-11"
@@ -2216,9 +2216,9 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 96,
-      "mvPerAhNow": 8.8,
-      "mvPerAhPrev": 7.5,
-      "nightNights": 27,
+      "mvPerAhNow": 8.3,
+      "mvPerAhPrev": 7.6,
+      "nightNights": 26,
       "nightGenMaxWh": 114,
       "capKeptFull": false,
       "degrade": {
@@ -2277,7 +2277,7 @@
       "pvPeakNowW": 32.8,
       "pvPeakInitialW": 24.5,
       "loadWhPerDay": 125.2,
-      "genWhPerDay": 154.4,
+      "genWhPerDay": 146.6,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.07,
@@ -2339,7 +2339,7 @@
         11.135,
         10.519,
         11.46,
-        12.352
+        12.321
       ],
       "swaps": [
         "2026-09-10",
@@ -2420,7 +2420,7 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 27.6,
+      "pvPeakNowW": 28.2,
       "pvPeakInitialW": 28.7,
       "loadWhPerDay": 103.7,
       "genWhPerDay": 141.9,
@@ -2485,7 +2485,7 @@
         11.583,
         11.983,
         11.838,
-        11.935
+        11.904
       ],
       "swaps": [
         "2026-12-11"
@@ -2502,9 +2502,9 @@
       "ratedAh": 50,
       "sohPct": 108,
       "mvPerAhNow": 9.2,
-      "mvPerAhPrev": 9.1,
-      "nightNights": 19,
-      "nightGenMaxWh": 138,
+      "mvPerAhPrev": 8.3,
+      "nightNights": 18,
+      "nightGenMaxWh": 139,
       "capKeptFull": false,
       "degrade": {
         "score": 3.7,
@@ -2561,8 +2561,8 @@
       "spanDays": 184,
       "pvPeakNowW": 30.7,
       "pvPeakInitialW": 24.5,
-      "loadWhPerDay": 101.4,
-      "genWhPerDay": 141.9,
+      "loadWhPerDay": 101.3,
+      "genWhPerDay": 140.2,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.22,
@@ -2624,7 +2624,7 @@
         11.987,
         11.886,
         11.759,
-        11.658
+        11.64
       ],
       "swaps": [
         "2026-12-10"
@@ -2700,8 +2700,8 @@
       "spanDays": 184,
       "pvPeakNowW": 31.6,
       "pvPeakInitialW": 30.7,
-      "loadWhPerDay": 142.9,
-      "genWhPerDay": 175.1,
+      "loadWhPerDay": 143.1,
+      "genWhPerDay": 174.7,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.13,
@@ -2763,7 +2763,7 @@
         11.565,
         12.097,
         11.939,
-        11.965
+        11.948
       ],
       "swaps": [
         "2026-09-13",
@@ -2783,7 +2783,7 @@
       "mvPerAhNow": 8.8,
       "mvPerAhPrev": 7.9,
       "nightNights": 20,
-      "nightGenMaxWh": 191,
+      "nightGenMaxWh": 190,
       "capKeptFull": false,
       "degrade": {
         "score": 3.1,
@@ -3102,7 +3102,7 @@
         13.614,
         13.605,
         13.605,
-        13.631
+        13.61
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -3147,10 +3147,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 30.7,
+      "pvPeakNowW": 30.6,
       "pvPeakInitialW": 30.3,
-      "loadWhPerDay": 105.1,
-      "genWhPerDay": 124.7,
+      "loadWhPerDay": 105.3,
+      "genWhPerDay": 125.5,
       "vminFrom": "2026-10-15",
       "vminDays": [
         11.98,
@@ -3212,7 +3212,7 @@
         11.539,
         11.359,
         11.174,
-        12.058
+        12.036
       ],
       "swaps": [
         "2026-09-10",
@@ -3226,12 +3226,12 @@
       "capStale": true,
       "capPlaceholder": true,
       "capDaysAfterSwap": 1,
-      "mvSpansSwap": true,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 94,
       "mvPerAhNow": 11.1,
-      "mvPerAhPrev": 15.2,
-      "nightNights": 23,
+      "mvPerAhPrev": 17.6,
+      "nightNights": 22,
       "nightGenMaxWh": 137,
       "capKeptFull": false,
       "degrade": {
@@ -3290,7 +3290,7 @@
       "pvPeakNowW": 29.8,
       "pvPeakInitialW": 20.2,
       "loadWhPerDay": 84.5,
-      "genWhPerDay": 54.8,
+      "genWhPerDay": 55.6,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.47,
@@ -3352,7 +3352,7 @@
         11.803,
         11.706,
         11.587,
-        12.379
+        12.361
       ],
       "swaps": [
         "2026-09-29",
@@ -3429,10 +3429,10 @@
       },
       "initialWindow": null,
       "spanDays": 184,
-      "pvPeakNowW": 30.3,
+      "pvPeakNowW": 30.2,
       "pvPeakInitialW": 30.1,
       "loadWhPerDay": 102.8,
-      "genWhPerDay": 140.5,
+      "genWhPerDay": 140.4,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.28,
@@ -3494,7 +3494,7 @@
         12.106,
         11.961,
         11.781,
-        11.882
+        11.816
       ],
       "swaps": [
         "2026-09-11",
@@ -3574,7 +3574,7 @@
       "pvPeakNowW": 30.4,
       "pvPeakInitialW": 30.2,
       "loadWhPerDay": 106.9,
-      "genWhPerDay": 102.4,
+      "genWhPerDay": 106.6,
       "vminFrom": "2026-10-15",
       "vminDays": [
         12.13,
@@ -3636,7 +3636,7 @@
         11.636,
         11.53,
         11.719,
-        11.768
+        11.75
       ],
       "swaps": [
         "2026-09-11",
@@ -3656,9 +3656,9 @@
       "ratedAh": 50,
       "sohPct": 89,
       "mvPerAhNow": 10.8,
-      "mvPerAhPrev": 11.7,
-      "nightNights": 26,
-      "nightGenMaxWh": 139,
+      "mvPerAhPrev": 11.6,
+      "nightNights": 25,
+      "nightGenMaxWh": 138,
       "capKeptFull": false,
       "degrade": {
         "score": 1.3,
