@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T08:40:04.892Z",
+  "generatedAt": "2026-12-13T09:40:05.203Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -245,17 +245,18 @@
       "swaps": [
         "2026-11-04",
         "2026-11-12",
-        "2026-12-08"
+        "2026-12-08",
+        "2026-12-14"
       ],
-      "lastSwapAt": "2026-12-08",
-      "lastSwapTime": "2026-12-07T05:35:07.000Z",
-      "lastSwapVBefore": 11.886,
-      "lastSwapVAfter": 12.656,
+      "lastSwapAt": "2026-12-14",
+      "lastSwapTime": "2026-12-13T09:00:56.000Z",
+      "lastSwapVBefore": 11.816,
+      "lastSwapVAfter": 12.348,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 6,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 100,
       "mvPerAhNow": 14.5,
@@ -264,30 +265,32 @@
       "nightGenMaxWh": 125,
       "capKeptFull": false,
       "degrade": {
-        "score": 1.9,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 1.9,
-            "value": 19,
-            "text": "前夜の降下 21.1mV/hのままなら、11.90V → 下限11.5Vまで約19時間"
+            "score": 10,
+            "value": 66.7,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.12A × 標準の降下 11mV/Ah で、12.35V → 下限11.5Vまで約67時間"
           }
         ],
         "reach": null,
         "floor": {
-          "day": "2026-12-13",
-          "v0": 11.901,
+          "day": null,
+          "v0": 12.348,
           "floorV": 11.5,
-          "vPerH": 0.0211,
-          "hours": 19
+          "vPerH": 0.0127,
+          "hours": 66.7,
+          "estimated": true
         }
       }
     },
@@ -673,17 +676,18 @@
         "2026-09-10",
         "2026-10-27",
         "2026-12-04",
-        "2026-12-11"
+        "2026-12-11",
+        "2026-12-14"
       ],
-      "lastSwapAt": "2026-12-11",
-      "lastSwapTime": "2026-12-10T09:14:14.000Z",
-      "lastSwapVBefore": 11.196,
-      "lastSwapVAfter": 12.304,
+      "lastSwapAt": "2026-12-14",
+      "lastSwapTime": "2026-12-13T09:36:30.000Z",
+      "lastSwapVBefore": 11.609,
+      "lastSwapVAfter": 12.291,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 3,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 84,
       "mvPerAhNow": 15.9,
@@ -697,7 +701,7 @@
         "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
@@ -705,17 +709,19 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 49.7,
-            "text": "前夜の降下 24.5mV/hのままなら、11.72V → 下限10.5Vまで約50時間"
+            "value": 108.1,
+            "estimated": true,
+            "text": "交換後の夜の実測がまだ無いため見込み: 消費 1.45A × 標準の降下 11mV/Ah で、12.29V → 下限10.5Vまで約108時間"
           }
         ],
         "reach": null,
         "floor": {
-          "day": "2026-12-13",
-          "v0": 11.716,
+          "day": null,
+          "v0": 12.291,
           "floorV": 10.5,
-          "vPerH": 0.0245,
-          "hours": 49.7
+          "vPerH": 0.0166,
+          "hours": 108.1,
+          "estimated": true
         }
       }
     },
@@ -957,7 +963,7 @@
         11.79,
         11.675,
         12.339,
-        12.234
+        12.207
       ],
       "swaps": [
         "2026-07-04",
@@ -2345,7 +2351,7 @@
         11.135,
         10.519,
         11.46,
-        12.321
+        12.308
       ],
       "swaps": [
         "2026-09-10",
@@ -3361,7 +3367,7 @@
         11.803,
         11.706,
         11.587,
-        12.361
+        12.352
       ],
       "swaps": [
         "2026-09-29",
