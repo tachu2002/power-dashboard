@@ -1917,11 +1917,12 @@
     var nightCap = nightDeclineCapacityAh(siteId, e.capacityAh);
     var cap = nightCap ? nightCap.capacityAh : e.capacityAh;
     var socPct = e.socPct;
-    // 今日載せ替えた拠点は、0時の残量(交換前の電池)ではなく交換後の残量から数える
+    // 日次集計の残量ではなく、直前の実測電圧を起点にした「いま」の残量から数える(載せ替え直後も同じ)
     var site = SITE_CATALOG[siteId];
-    if (site && sameDaySwap(siteId)) {
+    if (site) {
       var cur = currentSocFor(site, e, e.capacityAh * OUTLOOK_V_NOM, e.nightA * OUTLOOK_V_NOM);
-      if (cur) socPct = Math.max(0, Math.min(100, cur.soc));
+      // 直前の実測電圧を起点にできる(rest)か、載せ替え直後(swap)のときだけ、日次集計の残量より優先する
+      if (cur && (cur.source === "rest" || cur.source === "swap")) socPct = Math.max(0, Math.min(100, cur.soc));
     }
     var usable = cap * Math.max(0, socPct - reserveSocFor(siteId)) / 100;
     return Math.round(usable / e.nightA * 10) / 10;
@@ -1945,6 +1946,9 @@
       ? fmtOutlookWhen(o.swapAt) + " にバッテリーの載せ替えを検出（" + o.swapVBefore.toFixed(2) + "V → " +
         o.swapVAfter.toFixed(2) + "V）。交換後の電圧から残量を出し直し、そこからの実測の発電−消費を足した値。" +
         "実効容量は交換前の値で仮置きしています（交換後のデータで数日かけて測り直します）"
+      : o.socSource === "rest"
+      ? "充電が止まっていた " + fmtOutlookWhen(o.restAnchorAt) + " の電圧 " + o.restAnchorV.toFixed(2) +
+        "V を起点に、そこからの実測の発電−消費を足した値(いまの実測電圧 " + (o.measuredV !== null ? o.measuredV.toFixed(2) + "V" : "—") + ")"
       : o.socSource === "balance"
       ? "0時の電圧から求めた残量に、当日の収支 " +
         (o.balWhToday >= 0 ? "+" : "") + o.balWhToday + "Wh（発電−消費）を足した値"
@@ -6346,6 +6350,72 @@
     }).map(function (p) { return p.bat; });
     return vals.length ? medianOf(vals) : null;
   }
+  /* 直前の休止電圧を起点にした「いま」の残量(リアルタイム)。
+     --------------------------------------------------------------
+     以前の起点は「その日の0時の電圧(日次集計)」や電池の健全性JSONの残量だった。これらは
+     サーバー側の集計が遅れたり、前日の値のまま残ったりすると、実際の電圧と大きくずれる
+     (2026-12-13 朝: 実測12.36Vの拠点が残量6%と出て、持ち時間が10時間などと短く出た)。
+     そこで、直近20時間のうち「充電が止まって3時間以上たった最新の実測」(夜明け前など)を
+     起点にし、そこから今までの実測の発電−消費だけを積み上げる。起点の電圧は休止電圧なので
+     そのまま残量に換算でき、起点から今までは数時間なので積み上げの誤差も小さい。
+     起点が無い(ずっと充電が続いている・実測が古い・起点のあとに載せ替えがある)ときは null。 */
+  var REST_ANCHOR_LOOKBACK_MS = 20 * HOUR_MS;
+  function restAnchoredSoc(site, capWh, loadW, nowMs) {
+    var s = siteStates[site.id];
+    if (!s || !(capWh > 0)) return null;
+    var L = relayListSince(s.points, nowMs - REST_ANCHOR_LOOKBACK_MS)
+      .filter(function (p) { return p.bat >= SWAP_MIN_VALID_V; });
+    if (L.length < REST_MIN_POINTS + 2) return null;
+    var last = L[L.length - 1];
+    if (nowMs - last.fetchedAt.getTime() > REST_MAX_AGE_MS) return null;
+    // 充電(発電0.5W以上)が最後にあった時刻を追いながら、3時間以上充電が無い最新の点を探す
+    var lastChargeT = L[0].fetchedAt.getTime() - 1, anchor = -1, quietN = 0;
+    var firstT = L[0].fetchedAt.getTime();
+    for (var i = 0; i < L.length; i++) {
+      var t = L[i].fetchedAt.getTime();
+      var pv = typeof L[i].pv === "number" ? L[i].pv : null;
+      if (pv === null) continue;
+      if (pv >= REST_PV_W) { lastChargeT = t; quietN = 0; continue; }
+      quietN++;
+      // 先頭から充電が無いだけの区間は、3時間ぶんのデータがそろっているときだけ使う
+      var since = Math.max(lastChargeT, firstT);
+      if (t - since >= REST_HOURS_MS && quietN >= REST_MIN_POINTS) anchor = i;
+    }
+    if (anchor < 0) return null;
+    // 起点のあとに載せ替え(交換)があれば、起点の電圧は交換前の電池のものなので使わない
+    if (detectIntradaySwap(s.points, L[anchor].fetchedAt.getTime())) return null;
+    var soc = socFromVoltage(L[anchor].bat);
+    if (typeof soc !== "number") return null;
+    for (var j = anchor + 1; j < L.length; j++) {
+      var dtH = (L[j].fetchedAt - L[j - 1].fetchedAt) / HOUR_MS;
+      if (!(dtH > 0) || dtH > 1) continue;
+      var pvA = ((L[j].pv || 0) + (L[j - 1].pv || 0)) / 2;
+      var ld = (typeof L[j].loadW === "number" && typeof L[j - 1].loadW === "number")
+        ? (L[j].loadW + L[j - 1].loadW) / 2 : loadW;
+      soc += (pvA - ld) * dtH / capWh * 100;
+    }
+    return { soc: soc, anchorAt: L[anchor].fetchedAt.getTime(), anchorV: L[anchor].bat };
+  }
+  /* 直近の夜(19時〜翌6時)の実測の消費電力の平均。電池の健全性JSONの夜間電流(過去の中央値)は
+     カメラの設定変更や季節(赤外線投光の時間が長い冬)で、いまの消費とずれることがあるため、
+     見通しの消費には直近の夜の実測を使う。直近の夜が2時間ぶん無い、または過去の値と
+     極端に違う(0.5〜2倍の外)ときは null を返し、従来の夜間電流を使う。 */
+  function recentNightLoadW(siteId, nowMs, nightLoadW) {
+    var s = siteStates[siteId];
+    if (!s) return null;
+    var L = relayListSince(s.points, nowMs - 30 * HOUR_MS).filter(function (p) {
+      var h = new Date(p.fetchedAt.getTime() + 9 * HOUR_MS).getUTCHours();
+      return typeof p.loadW === "number" && p.loadW >= 0 && (h >= 19 || h < 6);
+    });
+    if (!L.length) return null;
+    var endT = L[L.length - 1].fetchedAt.getTime();
+    var night = L.filter(function (p) { return p.fetchedAt.getTime() >= endT - 11 * HOUR_MS; });
+    if (night.length < 24) return null;
+    var sum = 0; night.forEach(function (p) { sum += p.loadW; });
+    var w = sum / night.length;
+    if (!(w > 0) || !(nightLoadW > 0) || w < nightLoadW * 0.5 || w > nightLoadW * 2) return null;
+    return w;
+  }
   function currentSocFor(site, e, capWh, loadW) {
     var s = siteStates[site.id];
     var nowMs = Date.now();
@@ -6372,6 +6442,9 @@
       var v = swap.pvAfter >= SWAP_CHARGING_PV_W ? Math.min(swap.vAfter, SWAP_CHARGING_CAP_V) : swap.vAfter;
       return { soc: integrate(socFromVoltage(v), swap.at), source: "swap", swap: swap };
     }
+    // 直前の「充電が止まっていた時の電圧」を起点にする(下の0時基準より優先)。
+    var rest = restAnchoredSoc(site, capWh, loadW, nowMs);
+    if (rest) return { soc: rest.soc, source: "rest", swap: null, today: todayPowerDaily(site.id), rest: rest };
     var today = todayPowerDaily(site.id);
     if (today && typeof today.v0 === "number" && typeof today.balWh === "number") {
       // 0時の基準電圧が物理的にあり得ない値(欠測0Vが平均に混ざって8Vなど)のときは使わず、
@@ -6499,6 +6572,8 @@
     // 放電側は「充電されない夜間に実際どれだけ電圧が落ちるか」から出した容量を使う。
     var nightCap = nightDeclineCapacityAh(site.id, e.capacityAh);
     var loadW = e.nightA * OUTLOOK_V_NOM;
+    var recentLoadW = recentNightLoadW(site.id, Date.now(), loadW);
+    if (recentLoadW !== null) loadW = recentLoadW;      // 直近の夜の実測の消費
     /* 放電側は夜間の実効容量(収支の容量の nightCap.ratio 倍)で換算する、というのは、
        「夜間の放電電流から見た消費が、実際に電池から出ていく量より大きい」ことの言い換えで、
        実際に出ていく量は 消費 ÷ ratio 。以前は 減るとき=消費÷(容量×ratio)・増えるとき=(発電−消費)÷容量 と
@@ -6594,6 +6669,7 @@
       siteSocNow: siteSocPct(site.id, socNow), siteMinSoc: siteSocPct(site.id, minSoc),
       siteMinSoc24: siteSocPct(site.id, minSoc24),
       measuredV: lastBat ? lastBat.bat : null, measuredAt: lastBat ? lastBat.fetchedAt.getTime() : null,
+      restAnchorAt: cur.rest ? cur.rest.anchorAt : null, restAnchorV: cur.rest ? cur.rest.anchorV : null,
       swapAt: cur.swap ? cur.swap.at : null, swapVBefore: cur.swap ? cur.swap.vBefore : null,
       swapVAfter: cur.swap ? cur.swap.vAfter : null,
       reserveSocPct: Math.round(reserve), reserveV: reserveV,
@@ -6603,7 +6679,7 @@
       liftNowV: Math.round(liftNow * 100) / 100,
       minSocPct: Math.round(minSoc), minSocAt: minSocAt, balWhToday: today ? today.balWh : null,
       hoursToReserve: hoursToReserve, cloudFactor: Math.round(cloud * 100) / 100,
-      pvCoef: Math.round(k * 1000) / 1000, loadW: Math.round(loadW * 100) / 100,
+      loadFromRecentNight: recentLoadW !== null, pvCoef: Math.round(k * 1000) / 1000, loadW: Math.round(loadW * 100) / 100,
       sunrise: sun.sunrise, sunset: sun.sunset, series: series
     };
   }
@@ -7619,7 +7695,7 @@
     OUTLOOK_REFRESH_MS: OUTLOOK_REFRESH_MS,
     refreshAllBatteryHealth: refreshAllBatteryHealth,
     createEnduranceChart: createEnduranceChart,
-    detectIntradaySwap: detectIntradaySwap, sameDaySwap: sameDaySwap, currentSocFor: currentSocFor,
+    detectIntradaySwap: detectIntradaySwap, sameDaySwap: sameDaySwap, currentSocFor: currentSocFor, restAnchoredSoc: restAnchoredSoc, recentNightLoadW: recentNightLoadW,
     scanVoltageSteps: scanVoltageSteps, currentLoadCut: currentLoadCut,
     batteryHealthState: batteryHealthState, currentEmpty: currentEmpty, siteSocPct: siteSocPct, currentStop: currentStop, relayListSince: relayListSince,
     getHealthRenderCount: function () { return healthRenderCount; },
