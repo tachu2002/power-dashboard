@@ -974,6 +974,53 @@ export async function run() {
   r.check("f9-e 実測が30分以上前で止まっていれば起点に使わない",
     nightFix.stale.src !== "voltage", nightFix.stale);
 
+  /* ====== f19: 起点は「直前の休止電圧」(日次集計の0時基準や古い残量ではない) ======
+     2026-12-13 朝、実測12.36Vの拠点が残量6%・持ち10時間と出た(起点が古い0時基準と発電の積み上げだったため)。 */
+  const restFix = await page3.evaluate(async () => {
+    const d = window.__dashboardDebug;
+    const realNow = Date.now, HOUR = 3600000, MIN = 60000;
+    const jstMid = (ms) => { const j = new Date(ms + 9 * HOUR);
+      return Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - 9 * HOUR; };
+    const D0 = jstMid(realNow());
+    const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const run = (id, fixed, pts, mutate) => {
+      const s = d.siteStates[id], keep = s.points.slice();
+      s.points = asOther(keep).concat(pts).sort((a, b) => a.fetchedAt - b.fetchedAt);
+      Date.now = () => fixed;
+      const he = d.batteryHealthState.sites[id], saved = he && { socPct: he.socPct, v0: he.v0 };
+      if (he && mutate) mutate(he);
+      try { return d.computeBatteryOutlook(d.SITE_CATALOG[id]); }
+      finally { Date.now = realNow; s.points = keep; if (he) { he.socPct = saved.socPct; he.v0 = saved.v0; } }
+    };
+    const out = {};
+    try {
+      const t = D0 + 9 * HOUR;                                 // 9:00(夜明け後・発電が立ち上がったところ)
+      const pts = [];
+      for (let m = 3.5 * 60; m <= 9 * 60; m += 5) {            // 3:30〜9:00 を5分おき
+        const at = D0 + m * MIN;
+        const pv = m < 7 * 60 ? 0 : Math.min(3, (m - 7 * 60) / 60);
+        const bat = m < 7 * 60 ? 12.30 - 0.02 * (m - 210) / 210 : 12.28 + 0.04 * (m - 420) / 120;
+        pts.push({ fetchedAt: new Date(at), pv: pv, bat: bat, loadW: 12, via: VIA });
+      }
+      // 日次集計の残量が実態と大きく食い違っている(古い0時基準)状態
+      const a = run("cam11", t, pts, (he) => { he.socPct = 5; });
+      out.morning = { src: a && a.socSource, soc: a && a.socNow, anchorV: a && a.restAnchorV,
+        want: Math.round(d.socFromVoltage(12.28)) };
+      // 起点より後に載せ替え(電圧が発電なしで跳ねる)があれば、起点の電圧は使わない
+      const pts2 = pts.map((p) => Object.assign({}, p));
+      pts2.forEach((p) => { if (p.fetchedAt.getTime() >= D0 + 5 * HOUR && p.fetchedAt.getTime() < D0 + 7 * HOUR) p.bat += 0.0; });
+      const sw = pts2.filter((p) => p.fetchedAt.getTime() >= D0 + 6 * HOUR && p.fetchedAt.getTime() < D0 + 7 * HOUR);
+      sw.forEach((p) => { p.bat = 12.75; });
+      const b = run("cam11", t, pts2, (he) => { he.socPct = 5; });
+      out.swapped = { src: b && b.socSource };
+    } finally { Date.now = realNow; d.refreshBatteryOutlook(); }
+    return out;
+  });
+  r.check("f19-a 夜明け後でも、直前の休止電圧(充電が3時間以上止まっていた最新の実測)を起点に残量を出す",
+    restFix.morning.src === "rest" && Math.abs(restFix.morning.soc - restFix.morning.want) <= 4, restFix.morning);
+  r.check("f19-b 起点のあとに載せ替えがあれば、起点の電圧は使わない", restFix.swapped.src !== "rest", restFix.swapped);
+
   /* ====== f10: 電池切れ(下限で負荷が切れた)を交換と取り違えず、「電池切れ」と出す ======
      多呂樋管 9/30: 夜通し放電して 3:13 に 10.546V、4:34 に負荷が 15.3W→2.0W に落ち電圧が 11.319V に戻った。 */
   const cutCheck = await page3.evaluate(async () => {
