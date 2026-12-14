@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T18:10:05.618Z",
+  "generatedAt": "2026-12-14T19:20:08.690Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -100,7 +100,7 @@
         12.106,
         12.058,
         11.895,
-        11.847
+        11.838
       ],
       "swaps": [
         "2026-12-10",
@@ -123,9 +123,9 @@
       "nightGenMaxWh": 125,
       "capKeptFull": false,
       "degrade": {
-        "score": 5,
-        "grade": "plan",
-        "gradeLabel": "交換を検討",
+        "score": 6.7,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -135,9 +135,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 5,
-            "value": 29.8,
-            "text": "前夜の降下 12.8mV/hのままなら、11.88V → 下限11.5Vまで約30時間"
+            "score": 6.7,
+            "value": 36.1,
+            "text": "前夜の降下 10.6mV/hのままなら、11.88V → 下限11.5Vまで約36時間"
           }
         ],
         "reach": null,
@@ -145,8 +145,8 @@
           "day": "2026-12-15",
           "v0": 11.882,
           "floorV": 11.5,
-          "vPerH": 0.0128,
-          "hours": 29.8
+          "vPerH": 0.0106,
+          "hours": 36.1
         }
       }
     },
@@ -240,7 +240,7 @@
         11.842,
         11.794,
         12.018,
-        11.965
+        11.957
       ],
       "swaps": [
         "2026-11-04",
@@ -259,7 +259,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 100,
-      "mvPerAhNow": 14.7,
+      "mvPerAhNow": 14.5,
       "mvPerAhPrev": 12.1,
       "nightNights": 25,
       "nightGenMaxWh": 125,
@@ -278,8 +278,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 5.3,
-            "value": 31.1,
-            "text": "前夜の降下 16.6mV/hのままなら、12.02V → 下限11.5Vまで約31時間"
+            "value": 31.2,
+            "text": "前夜の降下 16.5mV/hのままなら、12.02V → 下限11.5Vまで約31時間"
           }
         ],
         "reach": null,
@@ -288,7 +288,7 @@
           "v0": 12.016,
           "floorV": 11.5,
           "vPerH": 0.0166,
-          "hours": 31.1
+          "hours": 31.2
         }
       }
     },
@@ -382,7 +382,7 @@
         11.763,
         11.939,
         11.82,
-        11.785
+        11.772
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -396,13 +396,13 @@
       "mvSpansSwap": false,
       "ratedAh": 20,
       "sohPct": 67,
-      "mvPerAhNow": 123.8,
+      "mvPerAhNow": 124.5,
       "mvPerAhPrev": null,
       "nightNights": 6,
       "nightGenMaxWh": 29,
       "capKeptFull": false,
       "degrade": {
-        "score": 4.3,
+        "score": 4.7,
         "grade": "plan",
         "gradeLabel": "交換を検討",
         "confidence": "高",
@@ -414,9 +414,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 4.3,
-            "value": 27.4,
-            "text": "前夜の降下 11.7mV/hのままなら、11.82V → 下限11.5Vまで約27時間"
+            "score": 4.7,
+            "value": 29,
+            "text": "前夜の降下 11.1mV/hのままなら、11.82V → 下限11.5Vまで約29時間"
           }
         ],
         "reach": {
@@ -433,8 +433,8 @@
           "day": "2026-12-15",
           "v0": 11.82,
           "floorV": 11.5,
-          "vPerH": 0.0117,
-          "hours": 27.4
+          "vPerH": 0.0111,
+          "hours": 29
         }
       }
     },
@@ -528,7 +528,7 @@
         11.948,
         11.97,
         11.798,
-        11.763
+        11.732
       ],
       "swaps": [
         "2026-11-22",
@@ -545,7 +545,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 118,
-      "mvPerAhNow": 14.2,
+      "mvPerAhNow": 14,
       "mvPerAhPrev": 14.4,
       "nightNights": 23,
       "nightGenMaxWh": 158,
@@ -564,8 +564,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 95.8,
-            "text": "前夜の降下 13.6mV/hのままなら、11.80V → 下限10.5Vまで約96時間"
+            "value": 97,
+            "text": "前夜の降下 13.4mV/hのままなら、11.80V → 下限10.5Vまで約97時間"
           }
         ],
         "reach": null,
@@ -573,8 +573,8 @@
           "day": "2026-12-15",
           "v0": 11.804,
           "floorV": 10.5,
-          "vPerH": 0.0136,
-          "hours": 95.8
+          "vPerH": 0.0135,
+          "hours": 97
         }
       }
     },
@@ -668,7 +668,7 @@
         11.583,
         11.508,
         11.732,
-        11.653
+        11.618
       ],
       "swaps": [
         "2026-09-10",
@@ -688,15 +688,15 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 83,
-      "mvPerAhNow": 16.1,
+      "mvPerAhNow": 15.7,
       "mvPerAhPrev": 16.7,
       "nightNights": 25,
       "nightGenMaxWh": 162,
       "capKeptFull": false,
       "degrade": {
-        "score": 5.5,
-        "grade": "plan",
-        "gradeLabel": "交換を検討",
+        "score": 10,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -706,9 +706,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 5.5,
-            "value": 31.7,
-            "text": "前夜の降下 39.6mV/hのままなら、11.76V → 下限10.5Vまで約32時間"
+            "score": 10,
+            "value": 65.7,
+            "text": "前夜の降下 19.1mV/hのままなら、11.76V → 下限10.5Vまで約66時間"
           }
         ],
         "reach": null,
@@ -716,8 +716,8 @@
           "day": "2026-12-15",
           "v0": 11.756,
           "floorV": 10.5,
-          "vPerH": 0.0396,
-          "hours": 31.7
+          "vPerH": 0.0191,
+          "hours": 65.7
         }
       }
     },
@@ -828,7 +828,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 60,
-      "mvPerAhNow": 24.1,
+      "mvPerAhNow": 23.3,
       "mvPerAhPrev": 17,
       "nightNights": 19,
       "nightGenMaxWh": 47,
@@ -847,8 +847,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 48.9,
-            "text": "前夜の降下 10.4mV/hのままなら、12.01V → 下限11.5Vまで約49時間"
+            "value": 73.4,
+            "text": "前夜の降下 7.0mV/hのままなら、12.01V → 下限11.5Vまで約73時間"
           }
         ],
         "reach": null,
@@ -856,8 +856,8 @@
           "day": "2026-12-15",
           "v0": 12.011,
           "floorV": 11.5,
-          "vPerH": 0.0104,
-          "hours": 48.9
+          "vPerH": 0.007,
+          "hours": 73.4
         }
       }
     },
@@ -951,7 +951,7 @@
         12.339,
         12.181,
         11.917,
-        11.856
+        11.847
       ],
       "swaps": [
         "2026-07-04",
@@ -978,7 +978,7 @@
       "nightGenMaxWh": 170,
       "capKeptFull": false,
       "degrade": {
-        "score": 3.2,
+        "score": 2.8,
         "grade": "replace",
         "gradeLabel": "要交換",
         "confidence": "低",
@@ -990,9 +990,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 3.2,
-            "value": 23.4,
-            "text": "前夜の降下 18.2mV/hのままなら、11.93V → 下限11.5Vまで約23時間"
+            "score": 2.8,
+            "value": 21.9,
+            "text": "前夜の降下 19.4mV/hのままなら、11.93V → 下限11.5Vまで約22時間"
           }
         ],
         "reach": null,
@@ -1000,8 +1000,8 @@
           "day": "2026-12-15",
           "v0": 11.925,
           "floorV": 11.5,
-          "vPerH": 0.0182,
-          "hours": 23.4
+          "vPerH": 0.0194,
+          "hours": 21.9
         }
       }
     },
@@ -1095,7 +1095,7 @@
         11.851,
         11.847,
         11.662,
-        11.614
+        11.596
       ],
       "swaps": [
         "2026-11-04",
@@ -1118,7 +1118,7 @@
       "nightGenMaxWh": 147,
       "capKeptFull": false,
       "degrade": {
-        "score": 0.2,
+        "score": 0,
         "grade": "replace",
         "gradeLabel": "要交換",
         "confidence": "低",
@@ -1130,9 +1130,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 0.2,
-            "value": 12.9,
-            "text": "前夜の降下 12.2mV/hのままなら、11.66V → 下限11.5Vまで約13時間"
+            "score": 0,
+            "value": 11,
+            "text": "前夜の降下 14.3mV/hのままなら、11.66V → 下限11.5Vまで約11時間"
           }
         ],
         "reach": null,
@@ -1140,8 +1140,8 @@
           "day": "2026-12-15",
           "v0": 11.657,
           "floorV": 11.5,
-          "vPerH": 0.0122,
-          "hours": 12.9
+          "vPerH": 0.0143,
+          "hours": 11
         }
       }
     },
@@ -1235,7 +1235,7 @@
         11.886,
         11.913,
         11.842,
-        11.785
+        11.768
       ],
       "swaps": [
         "2026-12-11",
@@ -1271,8 +1271,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 1.9,
-            "value": 18.8,
-            "text": "前夜の降下 17.8mV/hのままなら、11.83V → 下限11.5Vまで約19時間"
+            "value": 19,
+            "text": "前夜の降下 17.5mV/hのままなら、11.83V → 下限11.5Vまで約19時間"
           }
         ],
         "reach": null,
@@ -1280,8 +1280,8 @@
           "day": "2026-12-15",
           "v0": 11.833,
           "floorV": 11.5,
-          "vPerH": 0.0178,
-          "hours": 18.8
+          "vPerH": 0.0175,
+          "hours": 19
         }
       }
     },
@@ -1375,7 +1375,7 @@
         11.662,
         11.996,
         11.877,
-        11.851
+        11.847
       ],
       "swaps": [
         "2026-12-11",
@@ -1398,9 +1398,9 @@
       "nightGenMaxWh": 62,
       "capKeptFull": false,
       "degrade": {
-        "score": 6.8,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
+        "score": 8.3,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1410,9 +1410,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 6.8,
-            "value": 36.6,
-            "text": "前夜の降下 10.3mV/hのままなら、11.88V → 下限11.5Vまで約37時間"
+            "score": 8.3,
+            "value": 41.9,
+            "text": "前夜の降下 9.0mV/hのままなら、11.88V → 下限11.5Vまで約42時間"
           }
         ],
         "reach": null,
@@ -1420,8 +1420,8 @@
           "day": "2026-12-15",
           "v0": 11.878,
           "floorV": 11.5,
-          "vPerH": 0.0103,
-          "hours": 36.6
+          "vPerH": 0.009,
+          "hours": 41.9
         }
       }
     },
@@ -1515,7 +1515,7 @@
         11.412,
         11.697,
         11.477,
-        11.433
+        11.42
       ],
       "swaps": [
         "2026-09-10",
@@ -1551,8 +1551,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 161.9,
-            "text": "前夜の降下 12.2mV/hのままなら、11.47V → 下限9.5Vまで約162時間"
+            "value": 174.8,
+            "text": "前夜の降下 11.3mV/hのままなら、11.47V → 下限9.5Vまで約175時間"
           }
         ],
         "reach": {
@@ -1569,8 +1569,8 @@
           "day": "2026-12-15",
           "v0": 11.474,
           "floorV": 9.5,
-          "vPerH": 0.0122,
-          "hours": 161.9
+          "vPerH": 0.0113,
+          "hours": 174.8
         }
       }
     },
@@ -1664,7 +1664,7 @@
         10.642,
         12.031,
         11.807,
-        11.746
+        11.724
       ],
       "swaps": [
         "2026-07-02",
@@ -1707,8 +1707,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 78.9,
-            "text": "前夜の降下 16.5mV/hのままなら、11.80V → 下限10.5Vまで約79時間"
+            "value": 76.3,
+            "text": "前夜の降下 17.0mV/hのままなら、11.80V → 下限10.5Vまで約76時間"
           }
         ],
         "reach": null,
@@ -1716,8 +1716,8 @@
           "day": "2026-12-15",
           "v0": 11.801,
           "floorV": 10.5,
-          "vPerH": 0.0165,
-          "hours": 78.9
+          "vPerH": 0.017,
+          "hours": 76.3
         }
       }
     },
@@ -1811,7 +1811,7 @@
         11.675,
         11.601,
         12.203,
-        12.163
+        12.141
       ],
       "swaps": [
         "2026-12-11",
@@ -1847,8 +1847,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 73.7,
-            "text": "前夜の降下 9.4mV/hのままなら、12.19V → 下限11.5Vまで約74時間"
+            "value": 71.8,
+            "text": "前夜の降下 9.6mV/hのままなら、12.19V → 下限11.5Vまで約72時間"
           }
         ],
         "reach": null,
@@ -1856,8 +1856,8 @@
           "day": "2026-12-15",
           "v0": 12.189,
           "floorV": 11.5,
-          "vPerH": 0.0094,
-          "hours": 73.7
+          "vPerH": 0.0096,
+          "hours": 71.8
         }
       }
     },
@@ -1951,7 +1951,7 @@
         11.794,
         11.653,
         12.128,
-        12.093
+        12.08
       ],
       "swaps": [
         "2026-10-01",
@@ -1969,7 +1969,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 85,
-      "mvPerAhNow": 14.7,
+      "mvPerAhNow": 14.9,
       "mvPerAhPrev": 13.8,
       "nightNights": 25,
       "nightGenMaxWh": 118,
@@ -1988,8 +1988,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 53.9,
-            "text": "前夜の降下 11.7mV/hのままなら、12.13V → 下限11.5Vまで約54時間"
+            "value": 53.6,
+            "text": "前夜の降下 11.8mV/hのままなら、12.13V → 下限11.5Vまで約54時間"
           }
         ],
         "reach": null,
@@ -1997,8 +1997,8 @@
           "day": "2026-12-15",
           "v0": 12.13,
           "floorV": 11.5,
-          "vPerH": 0.0117,
-          "hours": 53.9
+          "vPerH": 0.0118,
+          "hours": 53.6
         }
       }
     },
@@ -2195,7 +2195,7 @@
         11.913,
         12.04,
         11.904,
-        11.864
+        11.856
       ],
       "swaps": [
         "2026-12-11"
@@ -2217,7 +2217,7 @@
       "nightGenMaxWh": 114,
       "capKeptFull": false,
       "degrade": {
-        "score": 7.9,
+        "score": 7.4,
         "grade": "watch",
         "gradeLabel": "経過観察",
         "confidence": "低",
@@ -2229,9 +2229,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 7.9,
-            "value": 40.5,
-            "text": "前夜の降下 9.7mV/hのままなら、11.89V → 下限11.5Vまで約40時間"
+            "score": 7.4,
+            "value": 38.6,
+            "text": "前夜の降下 10.2mV/hのままなら、11.89V → 下限11.5Vまで約39時間"
           }
         ],
         "reach": null,
@@ -2239,8 +2239,8 @@
           "day": "2026-12-15",
           "v0": 11.894,
           "floorV": 11.5,
-          "vPerH": 0.0097,
-          "hours": 40.5
+          "vPerH": 0.0102,
+          "hours": 38.6
         }
       }
     },
@@ -2249,7 +2249,7 @@
       "mains": false,
       "v0": 12.04,
       "socPct": 46,
-      "nightA": 1.587,
+      "nightA": 1.585,
       "vmin": 11.856,
       "capacityAh": 50.7,
       "fitR": 0.919,
@@ -2334,7 +2334,7 @@
         11.46,
         12.273,
         12.049,
-        12.009
+        11.979
       ],
       "swaps": [
         "2026-09-10",
@@ -2376,8 +2376,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 125.3,
-            "text": "前夜の降下 12.3mV/hのままなら、12.04V → 下限10.5Vまで約125時間"
+            "value": 107.7,
+            "text": "前夜の降下 14.3mV/hのままなら、12.04V → 下限10.5Vまで約108時間"
           }
         ],
         "reach": null,
@@ -2385,8 +2385,8 @@
           "day": "2026-12-15",
           "v0": 12.04,
           "floorV": 10.5,
-          "vPerH": 0.0123,
-          "hours": 125.3
+          "vPerH": 0.0143,
+          "hours": 107.7
         }
       }
     },
@@ -2480,7 +2480,7 @@
         11.838,
         11.904,
         11.746,
-        11.706
+        11.693
       ],
       "swaps": [
         "2026-12-11"
@@ -2496,13 +2496,13 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 107,
-      "mvPerAhNow": 9.2,
+      "mvPerAhNow": 9,
       "mvPerAhPrev": 8.3,
       "nightNights": 20,
       "nightGenMaxWh": 138,
       "capKeptFull": false,
       "degrade": {
-        "score": 1.9,
+        "score": 2.2,
         "grade": "replace",
         "gradeLabel": "要交換",
         "confidence": "低",
@@ -2514,9 +2514,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 1.9,
-            "value": 18.8,
-            "text": "前夜の降下 12.8mV/hのままなら、11.74V → 下限11.5Vまで約19時間"
+            "score": 2.2,
+            "value": 20,
+            "text": "前夜の降下 12.0mV/hのままなら、11.74V → 下限11.5Vまで約20時間"
           }
         ],
         "reach": null,
@@ -2524,8 +2524,8 @@
           "day": "2026-12-15",
           "v0": 11.74,
           "floorV": 11.5,
-          "vPerH": 0.0128,
-          "hours": 18.8
+          "vPerH": 0.012,
+          "hours": 20
         }
       }
     },
@@ -2619,7 +2619,7 @@
         11.759,
         11.64,
         12.132,
-        12.089
+        12.062
       ],
       "swaps": [
         "2026-12-10",
@@ -2655,8 +2655,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 67.4,
-            "text": "前夜の降下 9.1mV/hのままなら、12.12V → 下限11.5Vまで約67時間"
+            "value": 61.8,
+            "text": "前夜の降下 10.0mV/hのままなら、12.12V → 下限11.5Vまで約62時間"
           }
         ],
         "reach": null,
@@ -2664,8 +2664,8 @@
           "day": "2026-12-15",
           "v0": 12.115,
           "floorV": 11.5,
-          "vPerH": 0.0091,
-          "hours": 67.4
+          "vPerH": 0.01,
+          "hours": 61.8
         }
       }
     },
@@ -2759,7 +2759,7 @@
         11.939,
         11.948,
         12.084,
-        12.031
+        12.018
       ],
       "swaps": [
         "2026-09-13",
@@ -2783,7 +2783,7 @@
       "nightGenMaxWh": 190,
       "capKeptFull": false,
       "degrade": {
-        "score": 5,
+        "score": 5.6,
         "grade": "plan",
         "gradeLabel": "交換を検討",
         "confidence": "低",
@@ -2795,9 +2795,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 5,
-            "value": 30,
-            "text": "前夜の降下 19.4mV/hのままなら、12.08V → 下限11.5Vまで約30時間"
+            "score": 5.6,
+            "value": 32.2,
+            "text": "前夜の降下 18.0mV/hのままなら、12.08V → 下限11.5Vまで約32時間"
           }
         ],
         "reach": null,
@@ -2805,8 +2805,8 @@
           "day": "2026-12-15",
           "v0": 12.08,
           "floorV": 11.5,
-          "vPerH": 0.0194,
-          "hours": 30
+          "vPerH": 0.018,
+          "hours": 32.2
         }
       }
     },
@@ -2893,7 +2893,7 @@
         13.741,
         13.741,
         13.741,
-        13.746
+        13.741
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -3209,7 +3209,7 @@
         11.174,
         12.036,
         11.834,
-        11.785
+        11.759
       ],
       "swaps": [
         "2026-09-10",
@@ -3245,8 +3245,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 106.4,
-            "text": "前夜の降下 12.4mV/hのままなら、11.82V → 下限10.5Vまで約106時間"
+            "value": 87.1,
+            "text": "前夜の降下 15.2mV/hのままなら、11.82V → 下限10.5Vまで約87時間"
           }
         ],
         "reach": null,
@@ -3254,8 +3254,8 @@
           "day": "2026-12-15",
           "v0": 11.822,
           "floorV": 10.5,
-          "vPerH": 0.0124,
-          "hours": 106.4
+          "vPerH": 0.0152,
+          "hours": 87.1
         }
       }
     },
@@ -3264,7 +3264,7 @@
       "mains": false,
       "v0": 12.152,
       "socPct": 54,
-      "nightA": 0.898,
+      "nightA": 0.897,
       "vmin": 12.305,
       "capacityAh": 36.4,
       "fitR": 0.898,
@@ -3349,7 +3349,7 @@
         11.587,
         12.321,
         12.159,
-        12.11
+        12.106
       ],
       "swaps": [
         "2026-09-29",
@@ -3368,7 +3368,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 77,
-      "mvPerAhNow": 12.9,
+      "mvPerAhNow": 12.8,
       "mvPerAhPrev": 12.8,
       "nightNights": 22,
       "nightGenMaxWh": 102,
@@ -3387,8 +3387,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 10,
-            "value": 51.3,
-            "text": "前夜の降下 12.7mV/hのままなら、12.15V → 下限11.5Vまで約51時間"
+            "value": 59.9,
+            "text": "前夜の降下 10.9mV/hのままなら、12.15V → 下限11.5Vまで約60時間"
           }
         ],
         "reach": null,
@@ -3396,8 +3396,8 @@
           "day": "2026-12-15",
           "v0": 12.152,
           "floorV": 11.5,
-          "vPerH": 0.0127,
-          "hours": 51.3
+          "vPerH": 0.0109,
+          "hours": 59.9
         }
       }
     },
@@ -3491,7 +3491,7 @@
         11.781,
         11.816,
         11.592,
-        11.539
+        11.517
       ],
       "swaps": [
         "2026-09-11",
@@ -3510,7 +3510,7 @@
       "mvSpansSwap": true,
       "ratedAh": 50,
       "sohPct": 95,
-      "mvPerAhNow": 16.9,
+      "mvPerAhNow": 17.4,
       "mvPerAhPrev": 13.2,
       "nightNights": 24,
       "nightGenMaxWh": 145,
@@ -3529,8 +3529,8 @@
             "key": "floor",
             "label": "下限までの放電",
             "score": 0,
-            "value": 5.6,
-            "text": "前夜の降下 16.2mV/hのままなら、11.59V → 下限11.5Vまで約6時間"
+            "value": 4.7,
+            "text": "前夜の降下 19.5mV/hのままなら、11.59V → 下限11.5Vまで約5時間"
           }
         ],
         "reach": null,
@@ -3538,8 +3538,8 @@
           "day": "2026-12-15",
           "v0": 11.591,
           "floorV": 11.5,
-          "vPerH": 0.0162,
-          "hours": 5.6
+          "vPerH": 0.0195,
+          "hours": 4.7
         }
       }
     },
@@ -3633,7 +3633,7 @@
         11.719,
         11.75,
         12.001,
-        11.965
+        11.952
       ],
       "swaps": [
         "2026-09-11",
@@ -3659,9 +3659,9 @@
       "nightGenMaxWh": 136,
       "capKeptFull": false,
       "degrade": {
-        "score": 7.4,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
+        "score": 8.6,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -3671,9 +3671,9 @@
           {
             "key": "floor",
             "label": "下限までの放電",
-            "score": 7.4,
-            "value": 38.6,
-            "text": "前夜の降下 13.0mV/hのままなら、12.00V → 下限11.5Vまで約39時間"
+            "score": 8.6,
+            "value": 42.9,
+            "text": "前夜の降下 11.7mV/hのままなら、12.00V → 下限11.5Vまで約43時間"
           }
         ],
         "reach": null,
@@ -3681,8 +3681,8 @@
           "day": "2026-12-15",
           "v0": 12.002,
           "floorV": 11.5,
-          "vPerH": 0.013,
-          "hours": 38.6
+          "vPerH": 0.0117,
+          "hours": 42.9
         }
       }
     }
