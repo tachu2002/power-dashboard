@@ -437,6 +437,26 @@
     box-shadow: 0 2px 6px rgba(0,0,0,0.18); cursor: pointer; opacity: 0.96;
   }
   .mini-stats .site-thumb:hover { opacity: 1; }
+  /* 右列: 「画像時間」(読み取った最新画像の上端に写っている時刻) と拠点画像を縦に並べる。
+     画像時間は、右上の「最終更新」と画像のすき間に出る。 */
+  .mini-stats .thumb-col { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; max-width: 116px; }
+  .mini-stats .thumb-col .site-thumb { max-width: 116px; }
+  .img-time { font-size: 10px; line-height: 1.3; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+    white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* 読み取り中 = スケルトン(薄い帯が左から右へ流れる) */
+  .img-time.reading { color: transparent; border-radius: 3px; min-width: 96px;
+    background: linear-gradient(90deg, var(--gridline) 25%, var(--surface-2, var(--gridline)) 50%, var(--gridline) 75%);
+    background-size: 200% 100%; animation: imgTimeSkeleton 1.2s linear infinite; }
+  .img-time.fresh { animation: imgTimeFade 0.4s ease-out; }          /* 値が入れ替わったとき = フェードイン */
+  /* 現在時刻と20分以上ずれている = 赤文字の点滅 */
+  .img-time.stale { color: var(--critical, #d03b3b); font-weight: 700; animation: imgTimeBlink 1s ease-in-out infinite; }
+  @keyframes imgTimeSkeleton { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  @keyframes imgTimeFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes imgTimeBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) {
+    .img-time.reading, .img-time.fresh, .img-time.stale { animation: none; }
+  }
   /* 水位変化グラフ一覧: 各カードの右上に拠点のカメラ映像を置く(電源監視のサムネイルと同じ見せ方)。
      タイトル・現在水位は左側の列に積み、画像は右側で上端を揃える。 */
   .graphlist-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -3699,6 +3719,11 @@
       '<div class="stat-label">持ち</div>' +
       '<div class="health-value muted">—</div><div class="health-sub">算出中…</div>');
     mini.appendChild(healthStat);
+    // 右列: 画像時間(最新画像の上端に写っている時刻)＋拠点画像
+    var thumbCol = el2("div", { class: "thumb-col" });
+    var imgTimeEl = el2("div", { class: "img-time", title: "最新の画像の上端に写っている時刻を読み取って表示します" }, "画像時間 —");
+    thumbCol.appendChild(imgTimeEl);
+    mini.appendChild(thumbCol);
     card.appendChild(mini);
 
     var batAlertLine = el2("div", { class: "bat-alert-line" });
@@ -3733,7 +3758,8 @@
     s.pvDeltaEl = pvStat.querySelector(".pv-delta");
     s.batDeltaEl = batStat.querySelector(".bat-delta");
     s.batAlertLineEl = batAlertLine;
-    s.thumbSlot = mini;
+    s.thumbSlot = thumbCol;
+    s.imgTimeEl = imgTimeEl;
     s.thumbEl = null;
   });
 
@@ -4000,6 +4026,7 @@
     if (site.hasPower && s.powerCardEl && s.thumbSlot) {
       s.thumbEl = ensureSiteThumb(site, s.thumbSlot, s.thumbEl, function () { s.thumbEl = null; }, imageUrl);
       s.thumbEl.src = src;
+      scheduleImageTimeRead(site, imageUrl);
     }
     // 水位変化グラフ一覧のカード右上にも同じ映像を出す。
     if (s.graphThumbSlot) {
@@ -4007,6 +4034,193 @@
       s.graphThumbEl.src = src;
     }
   }
+
+  /* =====================================================================
+   * 画像時間(読み取った最新画像の上端に写っている時刻)
+   * ---------------------------------------------------------------------
+   * 拠点画像の上端には、カメラの日時(例: 2026-12-15 Tue 03:39:59)が写っている。これをブラウザ内の
+   * OCR(Tesseract.js・インストール不要)で読み、現在時刻と20分以上ずれていたら赤文字で点滅させる
+   * (カメラの時計が止まった・画像が更新されない、の気づきのため)。
+   *  ・誤読による誤警報を避けるため、条件を変えた複数回の読み取りのうち2回以上一致した値だけ「確定」とし、
+   *    警告の対象にする。1回だけの値は「?」付きで表示し、警告しない。
+   *  ・画像は、直接 → CORSプロキシ(ページの取得と同じもの) → 保存済みの最新画像 の順に取る。
+   *    保存画像で読んだときは、その画像を保存した時刻との差で判定する(保存は約1時間おきのため)。
+   *  ・読めない画像(IPカメラ未接続の案内画像、時刻が隠れている等)は「画像時間 —」。点滅しない。 */
+  var IMGTIME_ALERT_MS = 20 * 60 * 1000;
+  var IMGTIME_RECHECK_MS = 30 * 1000;
+  var IMGTIME_STRIP_RATIO = 0.14;           // 画像の上から何割を読むか
+  var IMGTIME_VARIANT_THRESHOLDS = [null, 150, 190, 120, 215];   // null=白黒反転のみ。数値=その明るさ以上を文字とみなす
+  var IMGTIME_FETCH_TIMEOUT_MS = 12000;
+  var TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  var imgTimeChain = Promise.resolve();
+  var imgTimeSig = {};
+  // OCRで読んだ文字列から、日付と時刻(JSTとして)を取り出す。日付が無ければ基準時刻の日付を使う。
+  function parseOverlayTimeMs(text, refMs) {
+    if (typeof text !== "string") return null;
+    var t = text.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1");
+    var tm = t.match(/(\d{1,2})\s*[:;.]\s*(\d{2})\s*[:;.]\s*(\d{2})/);
+    if (!tm) return null;
+    var hh = +tm[1], mi = +tm[2], ss = +tm[3];
+    if (hh > 23 || mi > 59 || ss > 59) return null;
+    var dm = t.match(/(20\d{2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/);
+    if (dm) {
+      var mo = +dm[2], dd = +dm[3];
+      if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return null;
+      return Date.UTC(+dm[1], mo - 1, dd, hh, mi, ss) - 9 * HOUR_MS;
+    }
+    // 日付が写っていないカメラ: 基準時刻に最も近い日の時刻とする(0時またぎ対応)
+    var ref = typeof refMs === "number" ? refMs : Date.now();
+    var j = new Date(ref + 9 * HOUR_MS);
+    var base = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), hh, mi, ss) - 9 * HOUR_MS;
+    var best = base;
+    [-1, 1].forEach(function (k) { var c = base + k * 24 * HOUR_MS; if (Math.abs(c - ref) < Math.abs(best - ref)) best = c; });
+    return best;
+  }
+  function fmtImgTime(ms) {
+    var d = new Date(ms + 9 * HOUR_MS), p = function (n) { return String(n).padStart(2, "0"); };
+    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds());
+  }
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error("timeout")); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  function fetchBlobOk(url) {
+    return withTimeout(fetch(url, { cache: "no-store" }), IMGTIME_FETCH_TIMEOUT_MS).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then(function (b) { if (!b || b.size < 1000 || String(b.type).indexOf("image") !== 0) throw new Error("not image"); return b; });
+  }
+  // 画像のバイト列を取る。{ blob, source: "live"|"proxy"|"saved", refMs } を返す。
+  function fetchImageForTime(site, imageUrl) {
+    var bust = (imageUrl.indexOf("?") >= 0 ? "&" : "?") + "_ts=" + Date.now();
+    return fetchBlobOk(imageUrl + bust).then(function (b) { return { blob: b, source: "live", refMs: null }; })
+      .catch(function () {
+        return fetchBlobOk("https://api.allorigins.win/raw?url=" + encodeURIComponent(imageUrl) + "&_ts=" + Date.now())
+          .then(function (b) { return { blob: b, source: "proxy", refMs: null }; });
+      })
+      .catch(function () {
+        return withTimeout(fetch("data/images/manifest.json?_ts=" + Date.now(), { cache: "no-store" }), IMGTIME_FETCH_TIMEOUT_MS)
+          .then(function (r) { return r.json(); }).then(function (m) {
+            var files = m && m.sites && m.sites[site.id] && m.sites[site.id].files;
+            if (!files || !files.length) throw new Error("no saved image");
+            var f = files[files.length - 1];
+            return fetchBlobOk(f.file).then(function (b) { return { blob: b, source: "saved", refMs: new Date(f.ts).getTime() }; });
+          });
+      });
+  }
+  var tesseractPromise = null;
+  function loadTesseractWorker() {
+    if (tesseractPromise) return tesseractPromise;
+    tesseractPromise = new Promise(function (resolve, reject) {
+      var done = function () {
+        window.Tesseract.createWorker("eng").then(function (w) {
+          return w.setParameters({ tessedit_char_whitelist: "0123456789:-/. ", tessedit_pageseg_mode: "6" }).then(function () { resolve(w); });
+        }).catch(reject);
+      };
+      if (window.Tesseract) return done();
+      var sc = document.createElement("script"); sc.src = TESSERACT_URL; sc.async = true;
+      sc.onload = done; sc.onerror = function () { reject(new Error("tesseract load failed")); };
+      document.head.appendChild(sc);
+    }).catch(function (e) { tesseractPromise = null; throw e; });
+    return tesseractPromise;
+  }
+  // 画像の上端を切り出し、拡大して白黒にしたキャンバスを条件ごとに作る
+  function overlayVariantCanvases(bitmap) {
+    var h = Math.max(8, Math.round(bitmap.height * IMGTIME_STRIP_RATIO));
+    var scale = Math.max(2, Math.min(4, 1800 / bitmap.width));
+    var w = Math.round(bitmap.width * scale), hh = Math.round(h * scale);
+    var base = document.createElement("canvas"); base.width = w; base.height = hh;
+    var bc = base.getContext("2d"); bc.imageSmoothingEnabled = true; bc.drawImage(bitmap, 0, 0, bitmap.width, h, 0, 0, w, hh);
+    var src = bc.getImageData(0, 0, w, hh);
+    return IMGTIME_VARIANT_THRESHOLDS.map(function (th) {
+      var c = document.createElement("canvas"); c.width = w; c.height = hh;
+      var cc = c.getContext("2d"), out = cc.createImageData(w, hh), a = src.data, o = out.data;
+      for (var i = 0; i < a.length; i += 4) {
+        var g = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+        var v = th === null ? 255 - g : (g >= th ? 0 : 255);       // 文字(明るい)を黒、背景を白にする
+        o[i] = o[i + 1] = o[i + 2] = v; o[i + 3] = 255;
+      }
+      cc.putImageData(out, 0, 0);
+      return c;
+    });
+  }
+  // 既定の読み取り: 画像を取り、OCRを条件を変えて繰り返し、2回一致した時刻を確定とする。
+  function defaultImgTimeReader(site, imageUrl) {
+    return fetchImageForTime(site, imageUrl).then(function (img) {
+      var sig = img.blob.size + ":" + img.source;
+      if (imgTimeSig[site.id] === sig && siteStates[site.id].imgTime) return { unchanged: true };   // 画像が同じなら読み直さない
+      return Promise.all([createImageBitmap(img.blob), loadTesseractWorker()]).then(function (arr) {
+        var bitmap = arr[0], worker = arr[1];
+        var canvases = overlayVariantCanvases(bitmap);
+        var votes = {}, best = null, bestN = 0, i = 0;
+        var refMs = img.refMs !== null ? img.refMs : Date.now();
+        var step = function () {
+          if (i >= canvases.length || bestN >= 2) return Promise.resolve();
+          return worker.recognize(canvases[i++]).then(function (r) {
+            var ms = parseOverlayTimeMs(r && r.data && r.data.text, refMs);
+            if (ms !== null) {
+              votes[ms] = (votes[ms] || 0) + 1;
+              if (votes[ms] > bestN) { bestN = votes[ms]; best = ms; }
+            }
+            return step();
+          });
+        };
+        return step().then(function () {
+          imgTimeSig[site.id] = sig;
+          return { ms: best, confirmed: bestN >= 2, votes: bestN, source: img.source, refMs: img.refMs };
+        });
+      });
+    });
+  }
+  // 画像時間の表示を、いまの時刻で判定し直して描く(30秒ごと・読み取り完了時)。
+  function renderImgTime(site) {
+    var s = siteStates[site.id];
+    if (!s || !s.imgTimeEl) return;
+    var el = s.imgTimeEl, st = s.imgTime;
+    var cls = "img-time", text, title;
+    if (st === "reading") { cls += " reading"; text = "画像時間 読取中"; title = "最新の画像の上端の時刻を読み取っています"; }
+    else if (!st || typeof st.ms !== "number") { text = "画像時間 —"; title = "画像の上端の時刻を読み取れませんでした（IPカメラ未接続・時刻が隠れている・通信不可など）"; }
+    else {
+      var ref = typeof st.refMs === "number" ? st.refMs : Date.now();
+      var diffMin = Math.round((ref - st.ms) / 60000);
+      var stale = st.confirmed && Math.abs(ref - st.ms) >= IMGTIME_ALERT_MS;
+      text = (stale ? "⚠ " : "") + "画像時間 " + fmtImgTime(st.ms) + (st.confirmed ? "" : " ?");
+      title = "最新の画像の上端に写っている時刻 " + fmtImgTime(st.ms) + "。" + (st.refMs ? "保存画像の保存時刻" : "現在時刻") +
+        "との差 " + diffMin + "分" + (stale ? "（20分以上ずれています。カメラの時計・画像の更新を確認してください）" : "") +
+        (st.confirmed ? "" : "\n読み取りが1回しか一致しなかったため、参考値です（警告の対象にしていません）") +
+        (st.source === "saved" ? "\n（ライブ画像を読めなかったため、保存済みの最新画像から読み取りました）" : "");
+      if (stale) cls += " stale";
+      if (st.fresh) { cls += " fresh"; st.fresh = false; }
+    }
+    if (el.textContent !== text) el.textContent = text;
+    el.className = cls; el.title = title;
+  }
+  // 画像が更新されるたびに、順番に1拠点ずつ読み取る(OCRは重いので並列にしない)。
+  function scheduleImageTimeRead(site, imageUrl) {
+    var s = siteStates[site.id];
+    if (!s || !s.imgTimeEl || !imageUrl) return;
+    if (s.imgTimeBusy) return;
+    s.imgTimeBusy = true;
+    var seq = s.imgTimeSeq = (s.imgTimeSeq || 0) + 1;      // 古い読み取りの結果で、新しい結果を上書きしない
+    if (!s.imgTime || s.imgTime === "reading") { s.imgTime = "reading"; renderImgTime(site); }
+    imgTimeChain = imgTimeChain.then(function () {
+      return Promise.resolve().then(function () { return imgTimeReader(site, imageUrl); }).then(function (res) {
+        if (seq !== s.imgTimeSeq) return;
+        if (res && res.unchanged) return;
+        if (!res || typeof res.ms !== "number") { s.imgTime = { ms: null }; }
+        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, fresh: true }; }
+      }).catch(function () { if (seq === s.imgTimeSeq) s.imgTime = { ms: null }; }).then(function () {
+        if (seq !== s.imgTimeSeq) return;
+        s.imgTimeBusy = false;
+        if (s.imgTime === "reading") s.imgTime = { ms: null };
+        renderImgTime(site);
+      });
+    });
+  }
+  var imgTimeReader = defaultImgTimeReader;
+  setInterval(function () { POWER_SITES.forEach(renderImgTime); }, IMGTIME_RECHECK_MS);
 
   function setSiteStatus(site, state, text) {
     var s = siteStates[site.id];
@@ -7698,6 +7912,7 @@
     createEnduranceChart: createEnduranceChart,
     detectIntradaySwap: detectIntradaySwap, sameDaySwap: sameDaySwap, currentSocFor: currentSocFor, restAnchoredSoc: restAnchoredSoc, recentNightLoadW: recentNightLoadW,
     scanVoltageSteps: scanVoltageSteps, currentLoadCut: currentLoadCut,
+    parseOverlayTimeMs: parseOverlayTimeMs, renderImgTime: renderImgTime, scheduleImageTimeRead: scheduleImageTimeRead, setImgTimeReader: function (f) { imgTimeReader = f; imgTimeChain = Promise.resolve(); }, IMGTIME_ALERT_MS: IMGTIME_ALERT_MS,
     batteryHealthState: batteryHealthState, currentEmpty: currentEmpty, siteSocPct: siteSocPct, currentStop: currentStop, relayListSince: relayListSince,
     getHealthRenderCount: function () { return healthRenderCount; },
     renderHealthTable: renderHealthTable, healthTableRows: healthTableRows,
