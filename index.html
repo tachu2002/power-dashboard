@@ -4169,6 +4169,8 @@
   // 既定の読み取り: 画像を取り、OCRを条件を変えて繰り返し、2回一致した時刻を確定とする。
   function defaultImgTimeReader(site, imageUrl) {
     return fetchImageForTime(site, imageUrl).then(function (img) {
+      // 保存画像は数時間前のことがあり「いまの画像時間」にならないため、読み取らない(誤解のもと)
+      if (img.source === "saved") return { ms: null, source: "saved" };
       var sig = img.blob.size + ":" + img.source;
       if (imgTimeSig[site.id] === sig && siteStates[site.id].imgTime) return { unchanged: true };   // 画像が同じなら読み直さない
       return Promise.all([createImageBitmap(img.blob), loadTesseractWorker()]).then(function (arr) {
@@ -4201,7 +4203,7 @@
     var el = s.imgTimeEl, st = s.imgTime;
     var cls = "img-time", text, title;
     if (st === "reading") { cls += " reading"; text = "画像時間 読取中"; title = "最新の画像の上端の時刻を読み取っています"; }
-    else if (!st || typeof st.ms !== "number") { text = "画像時間 —"; title = "画像の上端の時刻を読み取れませんでした（IPカメラ未接続・時刻が隠れている・通信不可など）"; }
+    else if (!st || typeof st.ms !== "number") { text = "画像時間 —"; title = "画像の上端の時刻を読み取れませんでした（最新の画像を取得できない・IPカメラ未接続・時刻が隠れている など）"; }
     else {
       var ref = typeof st.refMs === "number" ? st.refMs : Date.now();
       var diffMin = Math.round((ref - st.ms) / 60000);
