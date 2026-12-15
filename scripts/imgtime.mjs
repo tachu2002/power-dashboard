@@ -23,11 +23,12 @@ const IMAGE_URL_BASE = "https://mishima-waterdx.com/pic/image/mishima-";
 const SITE_IDS = ["cam01", "cam02", "cam03", "cam04", "cam08", "cam09", "cam11", "cam12", "cam13", "cam14", "cam36",
   "cam40", "cam41", "cam42", "cam43", "cam44", "cam45", "cam46", "cam47", "cam52", "cam53", "cam54", "cam55"];
 const FETCH_TIMEOUT_MS = 20000;
-const STRIP_RATIO = 0.055;
+const STRIP_RATIO = 0.06;
 const NEAR_NOW_MS = 15 * 60 * 1000;
-const WINDOWS = [[0.25, 0.5], [0.5, 0.5], [0.4, 0.5], [0.0, 1.0]];   // [開始位置, 幅] (画像幅に対する割合)                    // 画像の上端から何割を切り出すか
-// 文字は「白い縁取り付きの白文字」なので、明るい画素だけを残して黒文字・白地にして読む(背景が明るくても読めるように複数の明るさで)
-const VARIANTS = [["-threshold", "92%", "-negate"], ["-threshold", "85%", "-negate"], ["-negate"], ["-threshold", "96%", "-negate"]];
+const WINDOWS = [[0.0, 1.0], [0.4, 0.6]];   // [開始位置, 幅] (画像幅に対する割合)。全幅で読み、読めなければ右寄りだけで読む
+// 文字は「黒い縁取り付きの白文字」。明るい画素(約5〜7割以上)だけを残して黒文字・白地にして読む。
+// (9割以上にすると、JPEGで少し暗くなった白文字が欠けて読めなかった: 2026-12-15 実測)
+const VARIANTS = [["-threshold", "60%", "-negate"], ["-threshold", "70%", "-negate"], ["-threshold", "50%", "-negate"], ["-threshold", "65%", "-negate"]];
 
 // OCRの結果から時刻(JST)を取り出し、UTCのミリ秒で返す。読めなければ null。
 export function parseOverlayTimeMs(text, refMs) {
@@ -107,7 +108,7 @@ export async function readSite(id, refMs) {
         let text = "";
         try {
           await run(im, [src, "-crop", cw + "x" + stripH + "+" + x0 + "+0", "+repage", "-colorspace", "Gray", "-resize", scale + "%"].concat(VARIANTS[i], ["-bordercolor", "white", "-border", "24", out]));
-          text = await run("tesseract", [out, "stdout", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789:-/. "]);
+          text = await run("tesseract", [out, "stdout", "--psm", "6", "-c", "tessedit_char_whitelist=0123456789:-/. "]);
         } catch (e) { continue; }
         raws.push(text.replace(/\s+/g, " ").trim().slice(0, 40));
         const ms = parseOverlayTimeMs(text, refMs);
