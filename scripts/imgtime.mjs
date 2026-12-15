@@ -13,6 +13,7 @@
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -83,8 +84,10 @@ async function fetchImage(id) {
 }
 
 // 1拠点ぶん: 画像を取り、条件を変えて読み、一致した時刻を返す。
+const lastHash = {};   // 拠点ID -> 取得した画像のハッシュ(画像が止まっていないかの判定用)
 export async function readSite(id, refMs) {
   const buf = await fetchImage(id);
+  lastHash[id] = createHash("sha1").update(buf).digest("hex");
   const dir = path.join(tmpdir(), "imgtime-" + id + "-" + process.pid);
   await mkdir(dir, { recursive: true });
   try {
@@ -135,6 +138,17 @@ async function main() {
   let prev = { sites: {} };
   try { prev = JSON.parse(await readFile(OUT_PATH, "utf8")); } catch (e) { /* 初回 */ }
   const sites = {};
+  // 画像が止まっていないかの判定: 前回と同じ画像(ハイビジョンの元データが完全に一致)が続いている時間を数える。
+  // 取得できなかった回は、前回の状態を引き継ぐ。
+  const prevSites = (prev && prev.sites) || {};
+  const withFreeze = function (id, entry, fetchedAt) {
+    const pv = prevSites[id] || {};
+    const h = lastHash[id];
+    if (!h) { if (pv.hash) { entry.hash = pv.hash; entry.sameSinceMs = pv.sameSinceMs; } return entry; }
+    entry.hash = h;
+    entry.sameSinceMs = (pv.hash === h && typeof pv.sameSinceMs === "number") ? pv.sameSinceMs : fetchedAt;
+    return entry;
+  };
   const queue = SITE_IDS.slice();
   const worker = async function () {
     while (queue.length) {
@@ -142,11 +156,11 @@ async function main() {
       const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
       try {
         const r = await readSite(id, fetchedAt);
-        if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
-        else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
+        if (r && r.ms !== null) { sites[id] = withFreeze(id, { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }, fetchedAt); console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
+        else { sites[id] = withFreeze(id, { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }, fetchedAt); console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
       } catch (e) {
         // 取得できなかった拠点は「取得できず」にする(古い時刻を現在のものと誤解させないため)
-        sites[id] = { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) };
+        sites[id] = withFreeze(id, { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) }, fetchedAt);
         console.log(id, "取得できませんでした:", sites[id].error);
       }
     }
