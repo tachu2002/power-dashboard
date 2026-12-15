@@ -23,8 +23,9 @@ const IMAGE_URL_BASE = "https://mishima-waterdx.com/pic/image/mishima-";
 const SITE_IDS = ["cam01", "cam02", "cam03", "cam04", "cam08", "cam09", "cam11", "cam12", "cam13", "cam14", "cam36",
   "cam40", "cam41", "cam42", "cam43", "cam44", "cam45", "cam46", "cam47", "cam52", "cam53", "cam54", "cam55"];
 const FETCH_TIMEOUT_MS = 20000;
-const STRIP_RATIO = 0.12;                    // 画像の上端から何割を切り出すか
-const VARIANTS = [["-negate"], ["-threshold", "60%"], ["-threshold", "45%"], ["-threshold", "75%"], ["-negate", "-sharpen", "0x1"]];
+const STRIP_RATIO = 0.07;                    // 画像の上端から何割を切り出すか
+// 文字は「白い縁取り付きの白文字」なので、明るい画素だけを残して黒文字・白地にして読む(背景が明るくても読めるように複数の明るさで)
+const VARIANTS = [["-threshold", "92%", "-negate"], ["-threshold", "85%", "-negate"], ["-threshold", "96%", "-negate"], ["-negate"], ["-threshold", "75%", "-negate"], ["-threshold", "60%"]];
 
 // OCRの結果から時刻(JST)を取り出し、UTCのミリ秒で返す。読めなければ null。
 export function parseOverlayTimeMs(text, refMs) {
@@ -93,19 +94,21 @@ export async function readSite(id, refMs) {
     const scale = w >= 1800 ? 100 : Math.round(1920 / w * 100);
     const votes = {};
     let best = null, bestN = 0;
-    for (let i = 0; i < VARIANTS.length && bestN < 3; i++) {
+    const raws = [];
+    for (let i = 0; i < VARIANTS.length && bestN < 4; i++) {
       const out = path.join(dir, "v" + i + ".png");
       await run(im, [src, "-crop", w + "x" + stripH + "+0+0", "+repage", "-colorspace", "Gray", "-resize", scale + "%"].concat(VARIANTS[i], ["-bordercolor", "white", "-border", "20", out]));
       let text = "";
       try {
         text = await run("tesseract", [out, "stdout", "--psm", "6", "-c", "tessedit_char_whitelist=0123456789:-/. "]);
       } catch (e) { continue; }
+      raws.push(text.replace(/\s+/g, " ").trim().slice(0, 60));
       const ms = parseOverlayTimeMs(text, refMs);
       if (ms === null) continue;
       votes[ms] = (votes[ms] || 0) + 1;
       if (votes[ms] > bestN) { bestN = votes[ms]; best = ms; }
     }
-    return best === null ? null : { ms: best, votes: bestN, confirmed: bestN >= 2 };
+    return best === null ? { ms: null, raws: raws } : { ms: best, votes: bestN, confirmed: bestN >= 3, raws: bestN >= 3 ? undefined : raws };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -118,8 +121,8 @@ async function main() {
     const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
     try {
       const r = await readSite(id, fetchedAt);
-      if (r) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
-      else { sites[id] = { imageMs: null, readAtMs: fetchedAt }; console.log(id, "読み取れませんでした"); }
+      if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
+      else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
     } catch (e) {
       // 取得できなかった拠点は、前回の結果を残さず「取得できず」にする(古い時刻を現在のものと誤解させないため)
       sites[id] = { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) };
