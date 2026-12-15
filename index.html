@@ -4054,7 +4054,7 @@
   var TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   // 画像の取得(プロキシ経由は十数秒かかることがある)を待つ間も他の拠点を進めるため、3拠点まで同時に読む。
   // OCR自体は1つのワーカーで順に処理する。
-  var IMGTIME_CONCURRENCY = 3;
+  var IMGTIME_CONCURRENCY = 6;
   var imgTimeRunning = 0, imgTimeWaiting = [];
   function runImgTimeJob(job) {
     imgTimeWaiting.push(job);
@@ -4064,7 +4064,7 @@
     while (imgTimeRunning < IMGTIME_CONCURRENCY && imgTimeWaiting.length) {
       var job = imgTimeWaiting.shift();
       imgTimeRunning++;
-      job().then(function () { imgTimeRunning--; pumpImgTimeJobs(); }, function () { imgTimeRunning--; pumpImgTimeJobs(); });
+      withTimeout(job(), 120000).then(function () { imgTimeRunning--; pumpImgTimeJobs(); }, function () { imgTimeRunning--; pumpImgTimeJobs(); });
     }
   }
   var imgTimeSig = {};
@@ -4100,18 +4100,18 @@
       promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
     });
   }
-  function fetchBlobOk(url) {
-    return withTimeout(fetch(url, { cache: "no-store" }), IMGTIME_FETCH_TIMEOUT_MS).then(function (r) {
+  function fetchBlobOk(url, ms) {
+    return withTimeout(fetch(url, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.blob();
-    }).then(function (b) { if (!b || b.size < 1000 || String(b.type).indexOf("image") !== 0) throw new Error("not image"); return b; });
+      return r.blob();                                   // 本文の受信も含めて制限時間を掛ける
+    }), ms || IMGTIME_FETCH_TIMEOUT_MS).then(function (b) { if (!b || b.size < 1000 || String(b.type).indexOf("image") !== 0) throw new Error("not image"); return b; });
   }
   // 画像のバイト列を取る。{ blob, source: "live"|"proxy"|"saved", refMs } を返す。
   function fetchImageForTime(site, imageUrl) {
     var bust = (imageUrl.indexOf("?") >= 0 ? "&" : "?") + "_ts=" + Date.now();
     return fetchBlobOk(imageUrl + bust).then(function (b) { return { blob: b, source: "live", refMs: null }; })
       .catch(function () {
-        return fetchBlobOk("https://api.allorigins.win/raw?url=" + encodeURIComponent(imageUrl) + "&_ts=" + Date.now())
+        return fetchBlobOk("https://api.allorigins.win/raw?url=" + encodeURIComponent(imageUrl) + "&_ts=" + Date.now(), 45000)
           .then(function (b) { return { blob: b, source: "proxy", refMs: null }; });
       })
       .catch(function () {
