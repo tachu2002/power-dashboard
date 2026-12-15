@@ -4054,7 +4054,7 @@
   var TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   // 画像の取得(プロキシ経由は十数秒かかることがある)を待つ間も他の拠点を進めるため、3拠点まで同時に読む。
   // OCR自体は1つのワーカーで順に処理する。
-  var IMGTIME_CONCURRENCY = 6;
+  var IMGTIME_CONCURRENCY = 2;
   var imgTimeRunning = 0, imgTimeWaiting = [];
   function runImgTimeJob(job) {
     imgTimeWaiting.push(job);
@@ -4206,7 +4206,7 @@
       var ref = typeof st.refMs === "number" ? st.refMs : Date.now();
       var diffMin = Math.round((ref - st.ms) / 60000);
       var stale = st.confirmed && Math.abs(ref - st.ms) >= IMGTIME_ALERT_MS;
-      text = (stale ? "⚠ " : "") + "画像時間 " + fmtImgTime(st.ms) + (st.confirmed ? "" : " ?");
+      text = (stale ? "⚠ " : "") + "画像時間 " + fmtImgTime(st.ms) + (st.confirmed ? "" : " ?") + (st.source === "saved" ? " (保存画像)" : "");
       title = "最新の画像の上端に写っている時刻 " + fmtImgTime(st.ms) + "。" + (st.refMs ? "保存画像の保存時刻" : "現在時刻") +
         "との差 " + diffMin + "分" + (stale ? "（20分以上ずれています。カメラの時計・画像の更新を確認してください）" : "") +
         (st.confirmed ? "" : "\n読み取りが1回しか一致しなかったため、参考値です（警告の対象にしていません）") +
