@@ -121,8 +121,17 @@ export async function readSite(id, refMs) {
         if (bestN >= 4) break outer;
       }
     }
+    // 調整用: 確定できなかった拠点は、上端の切り出し(元の解像度)を一時的に記録する(原因調査のため。調整後に外す)
+    let strip;
+    if (!near && bestN < 3) {
+      try {
+        strip = await new Promise(function (resolve, reject) {
+          execFile(im, [src, "-crop", w + "x" + stripH + "+0+0", "+repage", "-colorspace", "Gray", "-quality", "70", "jpg:-"], { encoding: "buffer", maxBuffer: 4 * 1024 * 1024 }, function (e, out) { if (e) reject(e); else resolve(out.toString("base64")); });
+        });
+      } catch (e) { strip = undefined; }
+    }
     if (near) return { ms: near.ms, votes: Math.max(near.votes, 3), confirmed: true, near: true };
-    return best === null ? { ms: null, raws: raws } : { ms: best, votes: bestN, confirmed: bestN >= 3, raws: bestN >= 3 ? undefined : raws };
+    return best === null ? { ms: null, raws: raws, strip: strip } : { ms: best, votes: bestN, confirmed: bestN >= 3, raws: bestN >= 3 ? undefined : raws, strip: strip };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -138,8 +147,8 @@ async function main() {
       const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
       try {
         const r = await readSite(id, fetchedAt);
-        if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
-        else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
+        if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws, strip: r.strip }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
+        else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws, strip: r && r.strip }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
       } catch (e) {
         // 取得できなかった拠点は「取得できず」にする(古い時刻を現在のものと誤解させないため)
         sites[id] = { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) };
