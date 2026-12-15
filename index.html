@@ -4267,6 +4267,10 @@
   }
   var imgTimeReader = defaultImgTimeReader;
   setInterval(function () { POWER_SITES.forEach(renderImgTime); }, IMGTIME_RECHECK_MS);
+  // 画像時間は自動取得が書いた data/imgtime.json から読むので、画像の取得を待たず、開いた直後と1分ごとに読み直す。
+  function refreshAllImgTimes() { POWER_SITES.forEach(function (site) { scheduleImageTimeRead(site, "imgtime.json"); }); }
+  setTimeout(refreshAllImgTimes, 1500);
+  setInterval(refreshAllImgTimes, 60000);
 
   function setSiteStatus(site, state, text) {
     var s = siteStates[site.id];
