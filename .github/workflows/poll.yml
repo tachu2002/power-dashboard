@@ -50,6 +50,14 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "導入に失敗しました(縮小せずに保存します)"
           fi
 
+      - name: 画像の時刻を読むためのOCR(tesseract)を用意する
+        run: |
+          if command -v tesseract >/dev/null 2>&1; then
+            echo "tesseractは既に使えます"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr || echo "導入に失敗しました(画像時間は読み取れません)"
+          fi
+
       - name: mainから画像の実体を外す(初回のみ・以後はimagesブランチが持つ)
         run: |
           git config user.name "github-actions[bot]"
@@ -88,12 +96,17 @@ jobs:
             echo "===== ${i}回目 $(date -u +'%Y-%m-%dT%H:%M:%SZ') (画像: $([ "$SKIP_IMAGES" = "0" ] && echo あり || echo なし) / matsuhisa: $([ "$SKIP_MATSUHISA" = "0" ] && echo あり || echo なし)) ====="
             node scripts/poll.mjs || echo "データ取得でエラーが出ましたが続行します"
 
+            # 画像の上端の時刻(カメラの時計)を、ハイビジョン画像から読み取る(画像と同じ20分ごと)
+            if [ "$SKIP_IMAGES" = "0" ]; then
+              node scripts/imgtime.mjs || echo "画像時間の読み取りでエラーが出ましたが続行します"
+            fi
+
             if [ "$SKIP_IMAGES" = "0" ]; then
               bash scripts/publish-images.sh "$REMOTE" || echo "imagesブランチへの反映に失敗しましたが続行します"
             fi
 
             # history.csv は全期間分(6MB超)のため毎回はコミットしない(既定1時間ごと)
-            git add data/recent.csv data/recent_water.csv data/latest.json data/rainfall.json data/battery_health.json data/power_daily.json data/power_longterm.json data/images/manifest.json || true
+            git add data/recent.csv data/recent_water.csv data/latest.json data/rainfall.json data/battery_health.json data/power_daily.json data/power_longterm.json data/imgtime.json data/images/manifest.json || true
             if [ $(( (i - 1) % HISTORY_EVERY_N )) -eq 0 ]; then
               git add data/history.csv || true
             fi
