@@ -4050,9 +4050,23 @@
   var IMGTIME_RECHECK_MS = 30 * 1000;
   var IMGTIME_STRIP_RATIO = 0.14;           // 画像の上から何割を読むか
   var IMGTIME_VARIANT_THRESHOLDS = [null, 150, 190, 120, 215];   // null=白黒反転のみ。数値=その明るさ以上を文字とみなす
-  var IMGTIME_FETCH_TIMEOUT_MS = 12000;
+  var IMGTIME_FETCH_TIMEOUT_MS = 15000;
   var TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-  var imgTimeChain = Promise.resolve();
+  // 画像の取得(プロキシ経由は十数秒かかることがある)を待つ間も他の拠点を進めるため、3拠点まで同時に読む。
+  // OCR自体は1つのワーカーで順に処理する。
+  var IMGTIME_CONCURRENCY = 3;
+  var imgTimeRunning = 0, imgTimeWaiting = [];
+  function runImgTimeJob(job) {
+    imgTimeWaiting.push(job);
+    pumpImgTimeJobs();
+  }
+  function pumpImgTimeJobs() {
+    while (imgTimeRunning < IMGTIME_CONCURRENCY && imgTimeWaiting.length) {
+      var job = imgTimeWaiting.shift();
+      imgTimeRunning++;
+      job().then(function () { imgTimeRunning--; pumpImgTimeJobs(); }, function () { imgTimeRunning--; pumpImgTimeJobs(); });
+    }
+  }
   var imgTimeSig = {};
   // OCRで読んだ文字列から、日付と時刻(JSTとして)を取り出す。日付が無ければ基準時刻の日付を使う。
   function parseOverlayTimeMs(text, refMs) {
@@ -4146,6 +4160,12 @@
       return c;
     });
   }
+  var ocrTail = Promise.resolve();
+  function recognizeSerial(worker, canvas) {
+    var p = ocrTail.then(function () { return worker.recognize(canvas); });
+    ocrTail = p.then(function () {}, function () {});
+    return p;
+  }
   // 既定の読み取り: 画像を取り、OCRを条件を変えて繰り返し、2回一致した時刻を確定とする。
   function defaultImgTimeReader(site, imageUrl) {
     return fetchImageForTime(site, imageUrl).then(function (img) {
@@ -4158,7 +4178,7 @@
         var refMs = img.refMs !== null ? img.refMs : Date.now();
         var step = function () {
           if (i >= canvases.length || bestN >= 2) return Promise.resolve();
-          return worker.recognize(canvases[i++]).then(function (r) {
+          return recognizeSerial(worker, canvases[i++]).then(function (r) {
             var ms = parseOverlayTimeMs(r && r.data && r.data.text, refMs);
             if (ms !== null) {
               votes[ms] = (votes[ms] || 0) + 1;
@@ -4205,7 +4225,7 @@
     s.imgTimeBusy = true;
     var seq = s.imgTimeSeq = (s.imgTimeSeq || 0) + 1;      // 古い読み取りの結果で、新しい結果を上書きしない
     if (!s.imgTime || s.imgTime === "reading") { s.imgTime = "reading"; renderImgTime(site); }
-    imgTimeChain = imgTimeChain.then(function () {
+    runImgTimeJob(function () {
       return Promise.resolve().then(function () { return imgTimeReader(site, imageUrl); }).then(function (res) {
         if (seq !== s.imgTimeSeq) return;
         if (res && res.unchanged) return;
@@ -7912,7 +7932,7 @@
     createEnduranceChart: createEnduranceChart,
     detectIntradaySwap: detectIntradaySwap, sameDaySwap: sameDaySwap, currentSocFor: currentSocFor, restAnchoredSoc: restAnchoredSoc, recentNightLoadW: recentNightLoadW,
     scanVoltageSteps: scanVoltageSteps, currentLoadCut: currentLoadCut,
-    parseOverlayTimeMs: parseOverlayTimeMs, renderImgTime: renderImgTime, scheduleImageTimeRead: scheduleImageTimeRead, setImgTimeReader: function (f) { imgTimeReader = f; imgTimeChain = Promise.resolve(); }, IMGTIME_ALERT_MS: IMGTIME_ALERT_MS,
+    parseOverlayTimeMs: parseOverlayTimeMs, renderImgTime: renderImgTime, scheduleImageTimeRead: scheduleImageTimeRead, defaultImgTimeReader: defaultImgTimeReader, fetchImageForTime: fetchImageForTime, setImgTimeReader: function (f) { imgTimeReader = f; imgTimeRunning = 0; imgTimeWaiting = []; }, IMGTIME_ALERT_MS: IMGTIME_ALERT_MS,
     batteryHealthState: batteryHealthState, currentEmpty: currentEmpty, siteSocPct: siteSocPct, currentStop: currentStop, relayListSince: relayListSince,
     getHealthRenderCount: function () { return healthRenderCount; },
     renderHealthTable: renderHealthTable, healthTableRows: healthTableRows,
