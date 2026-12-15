@@ -1499,8 +1499,9 @@ export async function run() {
       d.refreshPowerCard(d.SITE_CATALOG.cam14);
       const svg = document.querySelector("#pchart-bat-cam14 svg");
       const labs = Array.from(svg.querySelectorAll("text")).map((t) => t.textContent).filter((t) => /^\d+\/\d+ \d+:\d+$/.test(t));
-      const md = (t) => { const m = t.match(/^(\d+)\/(\d+)/); return new Date(2026, +m[1] - 1, +m[2]).getTime(); };
-      const days = labs.length ? Math.round((md(labs[labs.length - 1]) - md(labs[0])) / 86400000) : -1;
+      // 日付だけで数えると、0時付近に走らせたとき(例: 23:57)に2日ぶんが「差1日」になって落ちるため、時刻まで含めて数える
+      const md = (t) => { const m = t.match(/^(\d+)\/(\d+) (\d+):(\d+)$/); return new Date(2026, +m[1] - 1, +m[2], +m[3], +m[4]).getTime(); };
+      const days = labs.length ? Math.floor((md(labs[labs.length - 1]) - md(labs[0])) / 86400000 + 0.1) : -1;
       return { labs, days };
     } finally { fs.hours = keepHours; s.points = keep; d.clearPredictionCache(); d.refreshPowerCard(d.SITE_CATALOG.cam14); }
   });

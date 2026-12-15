@@ -39,7 +39,7 @@ export async function run() {
   const card = await page.evaluate(() => {
     const d = window.__dashboardDebug;
     const s = d.siteStates.cam02;
-    const mini = s.thumbSlot;
+    const mini = s.thumbSlot.parentNode;
     const kids = Array.from(mini.children).map((c) => c.className || c.querySelector(".stat-label").textContent);
     const gaugeIdx = kids.findIndex((c) => String(c).indexOf("battery-gauge") >= 0);
     return {
@@ -183,11 +183,11 @@ export async function run() {
       return { text: s.healthValueEl.textContent, cls: s.healthValueEl.className.replace("health-value", "").trim(),
         sub: s.healthSubEl.textContent, title: s.healthValueEl.parentElement.title.slice(0, 220) };
     };
-    const mini = d.siteStates.cam02.thumbSlot;
+    const mini = d.siteStates.cam02.thumbSlot.parentNode;
     const kids = Array.from(mini.children).map((c) => c.className || "");
     const gaugeIdx = kids.findIndex((c) => String(c).indexOf("battery-gauge") >= 0);
     const healthIdx = kids.findIndex((c) => String(c).indexOf("battery-health") >= 0);
-    const thumbIdx = kids.findIndex((c) => String(c).indexOf("site-thumb") >= 0);
+    const thumbIdx = kids.findIndex((c) => String(c).indexOf("thumb-col") >= 0);
     const svg = d.siteStates.cam02.batteryGaugeEl.querySelector("svg");
     return {
       ok: read("cam11"), warn: read("cam03"), bad: read("cam09"), long: read("cam41"),
@@ -682,6 +682,61 @@ export async function run() {
   r.check("p5-a 直接取得が失敗してもプロキシ経由で取り込める", viaProxy && typeof viaProxy.pv === "number", viaProxy);
   r.check("p5-b プロキシ経由でも取得経路は中継サーバー扱い", viaProxy && viaProxy.via.includes("mini.lhlab-vps.net"), viaProxy);
   await page3.close();
+
+  /* ================= 画像時間(最新画像の上端の時刻)と20分乖離の点滅 ================= */
+  const pageIT = await newPage(null, { nowMs: NOW, matsuhisaBody: NO_BAT_BODY });
+  await openDashboard(pageIT);
+  await pageIT.waitForTimeout(800);
+  const it = await pageIT.evaluate(async () => {
+    const d = window.__dashboardDebug;
+    const site = d.POWER_SITES.find((x) => x.id === "cam02");
+    const s = d.siteStates.cam02, now = Date.now();
+    const JST9 = 9 * 3600000;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const out = {};
+    const run = async (ms, confirmed) => {
+      d.setImgTimeReader(() => Promise.resolve(ms === null ? { ms: null } : { ms: ms, confirmed: confirmed, source: "live", refMs: null }));
+      s.imgTimeBusy = false; s.imgTime = null;
+      d.scheduleImageTimeRead(site, "https://example.invalid/pic.jpg");
+      await wait(150);
+      return { text: s.imgTimeEl.textContent, cls: s.imgTimeEl.className, title: s.imgTimeEl.title };
+    };
+    // 配置: 右列の中で、画像時間が拠点画像より上(=最終更新と画像のすき間)
+    const col = s.thumbSlot;
+    out.order = Array.from(col.children).map((c) => c.className.split(" ")[0]);
+    out.ok = await run(now - 5 * 60000, true);          // 5分前 = 警告なし
+    out.edge19 = await run(now - 19 * 60000, true);
+    out.stale = await run(now - 21 * 60000, true);      // 21分前 = 赤点滅
+    out.future = await run(now + 30 * 60000, true);     // 画像が先を指す場合も対象
+    out.unconfirmed = await run(now - 90 * 60000, false);  // 1回しか一致しない値は警告しない
+    out.none = await run(null, false);
+    out.parse = {
+      full: d.parseOverlayTimeMs("2026-12-15 Tue 03:39:59", now) === Date.UTC(2026, 11, 14, 18, 39, 59),
+      ocrNoise: d.parseOverlayTimeMs("2O26-12-15 O3:39:59", now) === Date.UTC(2026, 11, 14, 18, 39, 59),
+      noDate: typeof d.parseOverlayTimeMs("12:34:56", now) === "number",
+      bad: d.parseOverlayTimeMs("hello", now) === null
+    };
+    out.threshold = d.IMGTIME_ALERT_MS;
+    return out;
+  });
+  r.check("p10-a 電源カードの右列は「画像時間」→拠点画像の順(最終更新と画像のすき間に画像時間)",
+    it.order[0] === "img-time", it.order);
+  r.check("p10-b 現在との差が20分未満(5分・19分)なら通常表示で点滅しない",
+    /画像時間 \d+\/\d+ \d\d:\d\d:\d\d$/.test(it.ok.text) && it.ok.cls.indexOf("stale") < 0 && it.edge19.cls.indexOf("stale") < 0, [it.ok, it.edge19]);
+  r.check("p10-c 20分以上ずれたら赤文字の点滅(staleクラス＋⚠)", it.stale.cls.indexOf("stale") >= 0 && it.stale.text.indexOf("⚠") === 0, it.stale);
+  r.check("p10-d 画像が現在より先を指していても警告する", it.future.cls.indexOf("stale") >= 0, it.future);
+  r.check("p10-e 確定していない値(1回しか一致しない)は「?」付きで、警告しない",
+    it.unconfirmed.text.endsWith("?") && it.unconfirmed.cls.indexOf("stale") < 0, it.unconfirmed);
+  r.check("p10-f 読み取れない画像は「画像時間 —」で点滅しない", it.none.text === "画像時間 —" && it.none.cls.indexOf("stale") < 0, it.none);
+  r.check("p10-g 時刻の文字列の解釈(日付つき・OCRの誤読0/O・日付なし・不正)", Object.values(it.parse).every(Boolean), it.parse);
+  r.check("p10-h しきい値は20分", it.threshold === 20 * 60 * 1000, it.threshold);
+  const css = await pageIT.evaluate(() => {
+    const t = document.querySelector("style") ? Array.from(document.querySelectorAll("style")).map((x) => x.textContent).join("\n") : "";
+    return { blink: /\.img-time\.stale[^}]*animation: imgTimeBlink/.test(t), reduced: /prefers-reduced-motion[^}]*\{[^}]*\.img-time\.stale[^}]*animation: none/.test(t.replace(/\n/g, " ")) };
+  });
+  r.check("p10-i 点滅アニメーションがあり、動きを減らす設定では止まる", css.blink && css.reduced, css);
+  r.check("p10-j ページ例外にならない", pageIT.errMsgs().length === 0, pageIT.errMsgs());
+  await pageIT.close();
 
   /* ================= 4. 取得できない場合 ================= */
   const page4 = await newPage(null, { nowMs: NOW, matsuhisaBody: NO_BAT_BODY, powerCsvStatus: 404, jinaBody: "Markdown Content:\nnot found" });
