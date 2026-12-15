@@ -23,9 +23,11 @@ const IMAGE_URL_BASE = "https://mishima-waterdx.com/pic/image/mishima-";
 const SITE_IDS = ["cam01", "cam02", "cam03", "cam04", "cam08", "cam09", "cam11", "cam12", "cam13", "cam14", "cam36",
   "cam40", "cam41", "cam42", "cam43", "cam44", "cam45", "cam46", "cam47", "cam52", "cam53", "cam54", "cam55"];
 const FETCH_TIMEOUT_MS = 20000;
-const STRIP_RATIO = 0.07;                    // 画像の上端から何割を切り出すか
+const STRIP_RATIO = 0.055;
+const NEAR_NOW_MS = 15 * 60 * 1000;
+const WINDOWS = [[0.25, 0.5], [0.5, 0.5], [0.4, 0.5], [0.0, 1.0]];   // [開始位置, 幅] (画像幅に対する割合)                    // 画像の上端から何割を切り出すか
 // 文字は「白い縁取り付きの白文字」なので、明るい画素だけを残して黒文字・白地にして読む(背景が明るくても読めるように複数の明るさで)
-const VARIANTS = [["-threshold", "92%", "-negate"], ["-threshold", "85%", "-negate"], ["-threshold", "96%", "-negate"], ["-negate"], ["-threshold", "75%", "-negate"], ["-threshold", "60%"]];
+const VARIANTS = [["-threshold", "92%", "-negate"], ["-threshold", "85%", "-negate"], ["-negate"], ["-threshold", "96%", "-negate"]];
 
 // OCRの結果から時刻(JST)を取り出し、UTCのミリ秒で返す。読めなければ null。
 export function parseOverlayTimeMs(text, refMs) {
@@ -90,24 +92,35 @@ export async function readSite(id, refMs) {
     const size = (await run(im === "magick" ? "magick" : "identify", im === "magick" ? ["identify", "-format", "%w %h", src] : ["-format", "%w %h", src])).trim().split(" ");
     const w = +size[0], h = +size[1];
     const stripH = Math.max(16, Math.round(h * STRIP_RATIO));
-    // 幅が小さい画像(640pxなど)は拡大して読む。1920pxならそのまま。
-    const scale = w >= 1800 ? 100 : Math.round(1920 / w * 100);
+    // 幅が小さい画像(640pxなど)は拡大して読む。1920pxなら1.5倍(文字の高さを約35pxにする)。
+    const scale = w >= 1800 ? 150 : Math.round(2400 / w * 100);
     const votes = {};
     let best = null, bestN = 0;
     const raws = [];
-    for (let i = 0; i < VARIANTS.length && bestN < 4; i++) {
-      const out = path.join(dir, "v" + i + ".png");
-      await run(im, [src, "-crop", w + "x" + stripH + "+0+0", "+repage", "-colorspace", "Gray", "-resize", scale + "%"].concat(VARIANTS[i], ["-bordercolor", "white", "-border", "20", out]));
-      let text = "";
-      try {
-        text = await run("tesseract", [out, "stdout", "--psm", "6", "-c", "tessedit_char_whitelist=0123456789:-/. "]);
-      } catch (e) { continue; }
-      raws.push(text.replace(/\s+/g, " ").trim().slice(0, 60));
-      const ms = parseOverlayTimeMs(text, refMs);
-      if (ms === null) continue;
-      votes[ms] = (votes[ms] || 0) + 1;
-      if (votes[ms] > bestN) { bestN = votes[ms]; best = ms; }
+    let near = null;
+    // 時刻の位置はカメラごとに違う(中央寄り・右寄り)ため、幅の違う範囲を切り出して読む
+    outer:
+    for (let wi = 0; wi < WINDOWS.length; wi++) {
+      const x0 = Math.round(w * WINDOWS[wi][0]), cw = Math.round(w * WINDOWS[wi][1]);
+      for (let i = 0; i < VARIANTS.length; i++) {
+        const out = path.join(dir, "w" + wi + "v" + i + ".png");
+        let text = "";
+        try {
+          await run(im, [src, "-crop", cw + "x" + stripH + "+" + x0 + "+0", "+repage", "-colorspace", "Gray", "-resize", scale + "%"].concat(VARIANTS[i], ["-bordercolor", "white", "-border", "24", out]));
+          text = await run("tesseract", [out, "stdout", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789:-/. "]);
+        } catch (e) { continue; }
+        raws.push(text.replace(/\s+/g, " ").trim().slice(0, 40));
+        const ms = parseOverlayTimeMs(text, refMs);
+        if (ms === null) continue;
+        votes[ms] = (votes[ms] || 0) + 1;
+        if (votes[ms] > bestN) { bestN = votes[ms]; best = ms; }
+        // 取得した時刻の前後15分以内に読めたものは、偶然ではまず当たらない(24時間のうち30分)ので、1回でも確定とする。
+        // (誤って読んだ数字が現在時刻に近くなる確率は約2%以下。ずれている画像の警告は、3回一致したときだけ出す)
+        if (Math.abs(ms - refMs) <= NEAR_NOW_MS) { near = { ms: ms, votes: votes[ms] }; break outer; }
+        if (bestN >= 4) break outer;
+      }
     }
+    if (near) return { ms: near.ms, votes: Math.max(near.votes, 3), confirmed: true, near: true };
     return best === null ? { ms: null, raws: raws } : { ms: best, votes: bestN, confirmed: bestN >= 3, raws: bestN >= 3 ? undefined : raws };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
@@ -117,18 +130,23 @@ async function main() {
   let prev = { sites: {} };
   try { prev = JSON.parse(await readFile(OUT_PATH, "utf8")); } catch (e) { /* 初回 */ }
   const sites = {};
-  for (const id of SITE_IDS) {
-    const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
-    try {
-      const r = await readSite(id, fetchedAt);
-      if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
-      else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
-    } catch (e) {
-      // 取得できなかった拠点は、前回の結果を残さず「取得できず」にする(古い時刻を現在のものと誤解させないため)
-      sites[id] = { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) };
-      console.log(id, "取得できませんでした:", sites[id].error);
+  const queue = SITE_IDS.slice();
+  const worker = async function () {
+    while (queue.length) {
+      const id = queue.shift();
+      const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
+      try {
+        const r = await readSite(id, fetchedAt);
+        if (r && r.ms !== null) { sites[id] = { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }; console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
+        else { sites[id] = { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }; console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
+      } catch (e) {
+        // 取得できなかった拠点は「取得できず」にする(古い時刻を現在のものと誤解させないため)
+        sites[id] = { imageMs: null, readAtMs: fetchedAt, error: String(e && e.message || e).slice(0, 80) };
+        console.log(id, "取得できませんでした:", sites[id].error);
+      }
     }
-  }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
   await mkdir(path.dirname(OUT_PATH), { recursive: true });
   await writeFile(OUT_PATH, JSON.stringify({ generatedAt: new Date(nowMs).toISOString(), generatedAtMs: nowMs, sites }, null, 1) + "\n", "utf8");
 }
