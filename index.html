@@ -4185,6 +4185,7 @@
       var e = j && j.sites && j.sites[site.id];
       if (!e || typeof e.imageMs !== "number" || typeof e.readAtMs !== "number") return { ms: null };
       if (Date.now() - e.readAtMs > IMGTIME_RECORD_MAX_AGE_MS) return { ms: null };
+      if (!e.confirmed) return { ms: null };   // 1回しか一致しない読み取りは、誤読の恐れがあるので表示しない
       return { ms: e.imageMs, confirmed: !!e.confirmed, votes: e.votes || 0, source: "server", refMs: e.readAtMs };
     });
   }
