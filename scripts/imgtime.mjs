@@ -53,7 +53,7 @@ export function parseOverlayTimeMs(text, refMs) {
 
 function run(cmd, args) {
   return new Promise(function (resolve, reject) {
-    execFile(cmd, args, { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, function (err, stdout) {
+    execFile(cmd, args, { timeout: 30000, maxBuffer: 4 * 1024 * 1024, env: Object.assign({}, process.env, { OMP_THREAD_LIMIT: "1" }) }, function (err, stdout) {
       if (err) reject(err); else resolve(stdout);
     });
   });
@@ -93,8 +93,8 @@ export async function readSite(id, refMs) {
     const size = (await run(im === "magick" ? "magick" : "identify", im === "magick" ? ["identify", "-format", "%w %h", src] : ["-format", "%w %h", src])).trim().split(" ");
     const w = +size[0], h = +size[1];
     const stripH = Math.max(16, Math.round(h * STRIP_RATIO));
-    // 幅が小さい画像(640pxなど)は拡大して読む。1920pxなら1.5倍(文字の高さを約35pxにする)。
-    const scale = w >= 1800 ? 150 : Math.round(2400 / w * 100);
+    // 幅が小さい画像(640pxなど)は1920pxまで拡大して読む。1920pxならそのまま(文字の高さは約25〜30px)。
+    const scale = w >= 1800 ? 100 : Math.round(1920 / w * 100);
     const votes = {};
     let best = null, bestN = 0;
     const raws = [];
