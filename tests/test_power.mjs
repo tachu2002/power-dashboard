@@ -730,6 +730,25 @@ export async function run() {
   r.check("p10-f 読み取れない画像は「画像時間 —」で点滅しない", it.none.text === "画像時間 —" && it.none.cls.indexOf("stale") < 0, it.none);
   r.check("p10-g 時刻の文字列の解釈(日付つき・OCRの誤読0/O・日付なし・不正)", Object.values(it.parse).every(Boolean), it.parse);
   r.check("p10-h しきい値は20分", it.threshold === 20 * 60 * 1000, it.threshold);
+  const fz = await pageIT.evaluate(async () => {
+    const d = window.__dashboardDebug;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const now = Date.now();
+    const run = async (id, same, ms) => {
+      const site = d.POWER_SITES.find((x) => x.id === id), s = d.siteStates[id];
+      d.setImgTimeReader(() => Promise.resolve({ ms: ms === undefined ? null : ms, confirmed: true, source: "server", refMs: now, sameSinceMs: now - same * 60000 }));
+      s.imgTimeBusy = false; s.imgTime = null;
+      d.scheduleImageTimeRead(site, "imgtime.json");
+      await wait(150);
+      return { text: s.imgTimeEl.textContent, cls: s.imgTimeEl.className };
+    };
+    return { frozen: await run("cam02", 45), ok: await run("cam02", 10), frozenWithTime: await run("cam02", 45, now - 60000), placeholder: await run("cam41", 600) };
+  });
+  r.check("p10-i 同じ画像が30分以上続くと「⚠ 画像停止 N分」で赤く点滅(時刻が読めなくても)",
+    fz.frozen.text.indexOf("⚠ 画像停止 45分") === 0 && fz.frozen.cls.indexOf("stale") >= 0, fz.frozen);
+  r.check("p10-j 同じ画像が続く時間が30分未満なら通常表示", fz.ok.text === "画像時間 —" && fz.ok.cls.indexOf("stale") < 0, fz.ok);
+  r.check("p10-k 画像停止でも、読めた画像時間を併記する", fz.frozenWithTime.text.indexOf("画像時間") > 0, fz.frozenWithTime);
+  r.check("p10-l IPカメラ未接続の拠点(cam41)は画像停止にしない", fz.placeholder.cls.indexOf("stale") < 0, fz.placeholder);
   const css = await pageIT.evaluate(() => {
     const t = document.querySelector("style") ? Array.from(document.querySelectorAll("style")).map((x) => x.textContent).join("\n") : "";
     return { blink: /\.img-time\.stale[^}]*animation: imgTimeBlink/.test(t), reduced: /prefers-reduced-motion[^}]*\{[^}]*\.img-time\.stale[^}]*animation: none/.test(t.replace(/\n/g, " ")) };
