@@ -4170,6 +4170,8 @@
   // 既定の読み取り: GitHubの自動取得が、ハイビジョン画像(mishima-waterdx.com)の上端の時刻を読み取って
   // data/imgtime.json に書いているので、それを読む。ブラウザからは画像の中身を読めないため(CORS)。
   var imgTimeJsonCache = { at: 0, p: null };
+  var IMGFREEZE_ALERT_MS = 30 * 60 * 1000;                // 同じ画像がこれ以上続いたら「画像停止」
+  var IMGFREEZE_IGNORE = ["cam41", "cam44", "cam45"];     // 「IPカメラ未接続」の画像(もともと変わらない)
   var IMGTIME_RECORD_MAX_AGE_MS = 90 * 60 * 1000;   // これより古い記録は「いまの画像」とみなさない
   function loadImgTimeJson() {
     var now = Date.now();
@@ -4183,10 +4185,14 @@
   function defaultImgTimeReader(site) {
     return loadImgTimeJson().then(function (j) {
       var e = j && j.sites && j.sites[site.id];
-      if (!e || typeof e.imageMs !== "number" || typeof e.readAtMs !== "number") return { ms: null };
+      if (!e || typeof e.readAtMs !== "number") return { ms: null };
       if (Date.now() - e.readAtMs > IMGTIME_RECORD_MAX_AGE_MS) return { ms: null };
-      if (!e.confirmed) return { ms: null };   // 1回しか一致しない読み取りは、誤読の恐れがあるので表示しない
-      return { ms: e.imageMs, confirmed: !!e.confirmed, votes: e.votes || 0, source: "server", refMs: e.readAtMs };
+      // 同じ画像が続いている時間(画像が更新されていない=カメラ停止の疑い)。時刻が読めない拠点も判定できる。
+      var same = typeof e.sameSinceMs === "number" ? e.sameSinceMs : null;
+      var base = { source: "server", refMs: e.readAtMs, sameSinceMs: same };
+      // 1回しか一致しない読み取りは、誤読の恐れがあるので時刻は表示しない
+      if (typeof e.imageMs !== "number" || !e.confirmed) return Object.assign({ ms: null }, base);
+      return Object.assign({ ms: e.imageMs, confirmed: true, votes: e.votes || 0 }, base);
     });
   }
   // (旧)ブラウザ内でOCRする方式。画像を読めない環境が多く使っていない。
@@ -4227,6 +4233,12 @@
     var cls = "img-time", text, title;
     if (st === "reading") { cls += " reading"; text = "画像時間 読取中"; title = "最新の画像の上端の時刻を読み取っています"; }
     else if (st && st.source === "server" && typeof st.refMs === "number" && Date.now() - st.refMs > IMGTIME_RECORD_MAX_AGE_MS) { text = "画像時間 —"; title = "画像時間の記録が90分以上更新されていません（GitHubの自動取得が止まっている可能性）"; }
+    else if (st && st.source === "server" && typeof st.sameSinceMs === "number" && typeof st.refMs === "number" && st.refMs - st.sameSinceMs >= IMGFREEZE_ALERT_MS && IMGFREEZE_IGNORE.indexOf(site.id) < 0) {
+      var fm = Math.round((st.refMs - st.sameSinceMs) / 60000);
+      cls += " stale";
+      text = "⚠ 画像停止 " + (fm >= 120 ? Math.floor(fm / 60) + "時間" : fm + "分") + (typeof st.ms === "number" ? "（画像時間 " + fmtImgTime(st.ms) + "）" : "");
+      title = "同じ画像が " + fm + " 分間続いています。カメラが止まっているか、画像が更新されていない可能性があります。";
+    }
     else if (!st || typeof st.ms !== "number") { text = "画像時間 —"; title = "画像の上端の時刻を読み取れませんでした（最新の画像を取得できない・IPカメラ未接続・時刻が隠れている など）"; }
     else {
       var ref = typeof st.refMs === "number" ? st.refMs : Date.now();
@@ -4255,8 +4267,9 @@
       return Promise.resolve().then(function () { return imgTimeReader(site, imageUrl); }).then(function (res) {
         if (seq !== s.imgTimeSeq) return;
         if (res && res.unchanged) return;
-        if (!res || typeof res.ms !== "number") { s.imgTime = { ms: null }; }
-        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, fresh: true }; }
+        if (res && typeof res.ms !== "number" && typeof res.sameSinceMs === "number") { s.imgTime = { ms: null, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs }; }
+        else if (!res || typeof res.ms !== "number") { s.imgTime = { ms: null }; }
+        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, fresh: true }; }
       }).catch(function () { if (seq === s.imgTimeSeq) s.imgTime = { ms: null }; }).then(function () {
         if (seq !== s.imgTimeSeq) return;
         s.imgTimeBusy = false;
