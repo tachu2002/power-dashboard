@@ -1,8 +1,19 @@
 {
-  "generatedAt": "2026-12-16T22:30:00.153Z",
+  "generatedAt": "2026-12-16T22:40:00.292Z",
   "sites": {
+    "cam01": {
+      "pv": 0.069,
+      "bat": 11.666,
+      "measureTime": "2026-12-17 07:20:07",
+      "waterLevelM": null,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:00.153Z",
+      "lastFetchAt": "2026-12-16T22:30:00.153Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
     "cam02": {
-      "pv": 0.086,
+      "pv": 0.286,
       "bat": 12.458,
       "measureTime": "2026-12-17 07:20:07",
       "waterLevelM": 0.46,
@@ -12,20 +23,9 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam01": {
-      "pv": 0.046,
-      "bat": 11.671,
-      "measureTime": "2026-12-17 07:20:07",
-      "waterLevelM": null,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:00.153Z",
-      "lastFetchAt": "2026-12-16T22:30:00.153Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
     "cam03": {
-      "pv": 0.028,
-      "bat": 11.913,
+      "pv": 0.04,
+      "bat": 11.921,
       "measureTime": "2026-12-17 07:20:15",
       "waterLevelM": -4.58,
       "via": "サーバー(直接取得)",
@@ -35,13 +35,24 @@
       "lastError": null
     },
     "cam04": {
-      "pv": 0.14,
-      "bat": 11.737,
+      "pv": 0.306,
+      "bat": 11.741,
       "measureTime": "2026-12-17 07:20:07",
       "waterLevelM": 1.05,
       "via": "サーバー(直接取得)",
       "lastSuccessAt": "2026-12-16T22:30:00.188Z",
       "lastFetchAt": "2026-12-16T22:30:00.188Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "cam08": {
+      "pv": 0.224,
+      "bat": 11.671,
+      "measureTime": "2026-12-17 07:20:20",
+      "waterLevelM": 0.09,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:00.189Z",
+      "lastFetchAt": "2026-12-16T22:30:00.189Z",
       "lastFetchOk": true,
       "lastError": null
     },
@@ -57,7 +68,7 @@
       "lastError": null
     },
     "cam11": {
-      "pv": 0.192,
+      "pv": 0.314,
       "bat": 11.992,
       "measureTime": "2026-12-17 07:20:06",
       "waterLevelM": 0.498,
@@ -67,41 +78,8 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam13": {
-      "pv": 0.082,
-      "bat": 11.785,
-      "measureTime": "2026-12-17 07:20:06",
-      "waterLevelM": 0.063,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:01.304Z",
-      "lastFetchAt": "2026-12-16T22:30:01.304Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "cam36": {
-      "pv": 0.146,
-      "bat": 12.256,
-      "measureTime": "2026-12-17 07:20:06",
-      "waterLevelM": 0.028,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:01.333Z",
-      "lastFetchAt": "2026-12-16T22:30:01.333Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "cam14": {
-      "pv": 0.108,
-      "bat": 12.093,
-      "measureTime": "2026-12-17 07:20:17",
-      "waterLevelM": 0.177,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:01.328Z",
-      "lastFetchAt": "2026-12-16T22:30:01.328Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
     "cam12": {
-      "pv": 0.175,
+      "pv": 0.328,
       "bat": 11.693,
       "measureTime": "2026-12-17 07:20:07",
       "waterLevelM": -0.058,
@@ -111,30 +89,52 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam08": {
-      "pv": 0.081,
-      "bat": 11.671,
-      "measureTime": "2026-12-17 07:20:20",
-      "waterLevelM": 0.09,
+    "cam13": {
+      "pv": 0.236,
+      "bat": 11.781,
+      "measureTime": "2026-12-17 07:20:06",
+      "waterLevelM": 0.063,
       "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:00.189Z",
-      "lastFetchAt": "2026-12-16T22:30:00.189Z",
+      "lastSuccessAt": "2026-12-16T22:30:01.304Z",
+      "lastFetchAt": "2026-12-16T22:30:01.304Z",
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam42": {
-      "pv": 0.181,
-      "bat": 11.35,
-      "measureTime": "2026-12-17 07:20:14",
-      "waterLevelM": 0.4,
+    "cam14": {
+      "pv": 0.108,
+      "bat": 12.089,
+      "measureTime": "2026-12-17 07:20:17",
+      "waterLevelM": 0.177,
       "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:01.659Z",
-      "lastFetchAt": "2026-12-16T22:30:01.659Z",
+      "lastSuccessAt": "2026-12-16T22:30:01.328Z",
+      "lastFetchAt": "2026-12-16T22:30:01.328Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "cam36": {
+      "pv": 0.306,
+      "bat": 12.251,
+      "measureTime": "2026-12-17 07:20:06",
+      "waterLevelM": 0.028,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:01.333Z",
+      "lastFetchAt": "2026-12-16T22:30:01.333Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "cam39": {
+      "pv": 10.005,
+      "bat": 13.399,
+      "measureTime": "2026-12-17 07:28:06",
+      "waterLevelM": 0.065,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:01.596Z",
+      "lastFetchAt": "2026-12-16T22:30:01.596Z",
       "lastFetchOk": true,
       "lastError": null
     },
     "cam40": {
-      "pv": 0.06,
+      "pv": 0.206,
       "bat": 12.106,
       "measureTime": "2026-12-17 07:20:06",
       "waterLevelM": 0.346,
@@ -145,8 +145,8 @@
       "lastError": null
     },
     "cam41": {
-      "pv": 0.057,
-      "bat": 11.605,
+      "pv": 0.092,
+      "bat": 11.609,
       "measureTime": "2026-12-17 07:20:03",
       "waterLevelM": 0.121,
       "via": "サーバー(直接取得)",
@@ -155,9 +155,20 @@
       "lastFetchOk": true,
       "lastError": null
     },
+    "cam42": {
+      "pv": 0.329,
+      "bat": 11.341,
+      "measureTime": "2026-12-17 07:20:14",
+      "waterLevelM": 0.4,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:01.659Z",
+      "lastFetchAt": "2026-12-16T22:30:01.659Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
     "cam43": {
-      "pv": 0.181,
-      "bat": 12.049,
+      "pv": 0.327,
+      "bat": 12.045,
       "measureTime": "2026-12-17 07:20:17",
       "waterLevelM": 0.42,
       "via": "サーバー(直接取得)",
@@ -166,30 +177,8 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam45": {
-      "pv": 0.034,
-      "bat": 11.627,
-      "measureTime": "2026-12-17 07:20:03",
-      "waterLevelM": 0.36,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:02.012Z",
-      "lastFetchAt": "2026-12-16T22:30:02.012Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "cam47": {
-      "pv": 0.216,
-      "bat": 12.075,
-      "measureTime": "2026-12-17 07:20:07",
-      "waterLevelM": 0.431,
-      "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:02.042Z",
-      "lastFetchAt": "2026-12-16T22:30:02.042Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
     "cam44": {
-      "pv": 0.032,
+      "pv": 0.07,
       "bat": 11.834,
       "measureTime": "2026-12-17 07:20:03",
       "waterLevelM": 0.21,
@@ -199,9 +188,20 @@
       "lastFetchOk": true,
       "lastError": null
     },
+    "cam45": {
+      "pv": 0.069,
+      "bat": 11.618,
+      "measureTime": "2026-12-17 07:20:03",
+      "waterLevelM": 0.36,
+      "via": "サーバー(直接取得)",
+      "lastSuccessAt": "2026-12-16T22:30:02.012Z",
+      "lastFetchAt": "2026-12-16T22:30:02.012Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
     "cam46": {
-      "pv": 0.181,
-      "bat": 12.172,
+      "pv": 0.353,
+      "bat": 12.181,
       "measureTime": "2026-12-17 07:20:18",
       "waterLevelM": 1.39,
       "via": "サーバー(直接取得)",
@@ -210,20 +210,20 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "cam39": {
-      "pv": 9.909,
-      "bat": 13.403,
-      "measureTime": "2026-12-17 07:28:06",
-      "waterLevelM": 0.065,
+    "cam47": {
+      "pv": 0.363,
+      "bat": 12.08,
+      "measureTime": "2026-12-17 07:20:07",
+      "waterLevelM": 0.431,
       "via": "サーバー(直接取得)",
-      "lastSuccessAt": "2026-12-16T22:30:01.596Z",
-      "lastFetchAt": "2026-12-16T22:30:01.596Z",
+      "lastSuccessAt": "2026-12-16T22:30:02.042Z",
+      "lastFetchAt": "2026-12-16T22:30:02.042Z",
       "lastFetchOk": true,
       "lastError": null
     },
     "cam48": {
-      "pv": 3.117,
-      "bat": 13.755,
+      "pv": 3.118,
+      "bat": 13.75,
       "measureTime": "2026-12-17 07:20:03",
       "waterLevelM": -16.65,
       "via": "サーバー(直接取得)",
@@ -233,8 +233,8 @@
       "lastError": null
     },
     "cam50": {
-      "pv": 11.333,
-      "bat": 13.504,
+      "pv": 11.314,
+      "bat": 13.508,
       "measureTime": "2026-12-17 07:29:00",
       "waterLevelM": 0.22,
       "via": "サーバー(直接取得)",
@@ -244,7 +244,7 @@
       "lastError": null
     },
     "cam51": {
-      "pv": 19.583,
+      "pv": 19.366,
       "bat": 13.631,
       "measureTime": "2026-12-17 07:28:17",
       "waterLevelM": 0.17,
@@ -255,8 +255,8 @@
       "lastError": null
     },
     "cam52": {
-      "pv": 0.192,
-      "bat": 12.018,
+      "pv": 0.362,
+      "bat": 12.036,
       "measureTime": "2026-12-17 07:20:27",
       "waterLevelM": 0.18,
       "via": "サーバー(直接取得)",
@@ -266,8 +266,8 @@
       "lastError": null
     },
     "cam53": {
-      "pv": 0.188,
-      "bat": 11.807,
+      "pv": 0.333,
+      "bat": 11.812,
       "measureTime": "2026-12-17 07:20:23",
       "waterLevelM": 0.1,
       "via": "サーバー(直接取得)",
@@ -277,7 +277,7 @@
       "lastError": null
     },
     "cam54": {
-      "pv": 0.193,
+      "pv": 0.341,
       "bat": 12.137,
       "measureTime": "2026-12-17 07:20:34",
       "waterLevelM": 0.11,
@@ -288,8 +288,8 @@
       "lastError": null
     },
     "cam55": {
-      "pv": 0.206,
-      "bat": 12.185,
+      "pv": 0.342,
+      "bat": 12.212,
       "measureTime": "2026-12-17 07:20:21",
       "waterLevelM": 0.65,
       "via": "サーバー(直接取得)",
@@ -298,47 +298,47 @@
       "lastFetchOk": true,
       "lastError": null
     },
-    "kw05": {
+    "kw03": {
       "pv": null,
       "bat": null,
-      "measureTime": "2026/12/16 09:00",
-      "waterLevelM": -1.2,
+      "measureTime": "2026/12/17 07:30",
+      "waterLevelM": 1.18,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:02.927Z",
-      "lastFetchAt": "2026-12-16T22:30:02.927Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "kw01": {
-      "pv": null,
-      "bat": null,
-      "measureTime": "2026/12/17 07:20",
-      "waterLevelM": 0.51,
-      "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:02.669Z",
-      "lastFetchAt": "2026-12-16T22:30:02.669Z",
+      "lastSuccessAt": "2026-12-16T22:40:00.329Z",
+      "lastFetchAt": "2026-12-16T22:40:00.329Z",
       "lastFetchOk": true,
       "lastError": null
     },
     "kw02": {
       "pv": null,
       "bat": null,
-      "measureTime": "2026/12/17 07:20",
+      "measureTime": "2026/12/17 07:30",
       "waterLevelM": 0.2,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:02.725Z",
-      "lastFetchAt": "2026-12-16T22:30:02.725Z",
+      "lastSuccessAt": "2026-12-16T22:40:00.328Z",
+      "lastFetchAt": "2026-12-16T22:40:00.328Z",
       "lastFetchOk": true,
       "lastError": null
     },
     "kw04": {
       "pv": null,
       "bat": null,
-      "measureTime": "2026/12/17 07:20",
-      "waterLevelM": 0.76,
+      "measureTime": "2026/12/17 07:30",
+      "waterLevelM": 0.75,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:02.911Z",
-      "lastFetchAt": "2026-12-16T22:30:02.911Z",
+      "lastSuccessAt": "2026-12-16T22:40:00.329Z",
+      "lastFetchAt": "2026-12-16T22:40:00.329Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "kw01": {
+      "pv": null,
+      "bat": null,
+      "measureTime": "2026/12/17 07:30",
+      "waterLevelM": 0.53,
+      "via": "サーバー(国交省 川の防災情報)",
+      "lastSuccessAt": "2026-12-16T22:40:00.293Z",
+      "lastFetchAt": "2026-12-16T22:40:00.293Z",
       "lastFetchOk": true,
       "lastError": null
     },
@@ -348,8 +348,19 @@
       "measureTime": "2026/12/16 09:00",
       "waterLevelM": -2.52,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:03.646Z",
-      "lastFetchAt": "2026-12-16T22:30:03.646Z",
+      "lastSuccessAt": "2026-12-16T22:40:01.188Z",
+      "lastFetchAt": "2026-12-16T22:40:01.188Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "kw05": {
+      "pv": null,
+      "bat": null,
+      "measureTime": "2026/12/16 09:00",
+      "waterLevelM": -1.2,
+      "via": "サーバー(国交省 川の防災情報)",
+      "lastSuccessAt": "2026-12-16T22:40:00.330Z",
+      "lastFetchAt": "2026-12-16T22:40:00.330Z",
       "lastFetchOk": true,
       "lastError": null
     },
@@ -359,30 +370,8 @@
       "measureTime": "2026/12/16 09:00",
       "waterLevelM": -4.22,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:03.674Z",
-      "lastFetchAt": "2026-12-16T22:30:03.674Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "kw08": {
-      "pv": null,
-      "bat": null,
-      "measureTime": "2026/12/17 07:20",
-      "waterLevelM": 0.53,
-      "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:03.962Z",
-      "lastFetchAt": "2026-12-16T22:30:03.962Z",
-      "lastFetchOk": true,
-      "lastError": null
-    },
-    "kw03": {
-      "pv": null,
-      "bat": null,
-      "measureTime": "2026/12/17 07:20",
-      "waterLevelM": 1.18,
-      "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:02.806Z",
-      "lastFetchAt": "2026-12-16T22:30:02.806Z",
+      "lastSuccessAt": "2026-12-16T22:40:01.442Z",
+      "lastFetchAt": "2026-12-16T22:40:01.442Z",
       "lastFetchOk": true,
       "lastError": null
     },
@@ -392,35 +381,46 @@
       "measureTime": "2026/12/16 10:00",
       "waterLevelM": -4.04,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:04.172Z",
-      "lastFetchAt": "2026-12-16T22:30:04.172Z",
+      "lastSuccessAt": "2026-12-16T22:40:01.741Z",
+      "lastFetchAt": "2026-12-16T22:40:01.741Z",
       "lastFetchOk": true,
       "lastError": null
     },
-    "kw11": {
+    "kw08": {
       "pv": null,
       "bat": null,
-      "measureTime": "2026/12/17 07:20",
-      "waterLevelM": -0.32,
+      "measureTime": "2026/12/17 07:30",
+      "waterLevelM": 0.53,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:04.315Z",
-      "lastFetchAt": "2026-12-16T22:30:04.315Z",
+      "lastSuccessAt": "2026-12-16T22:40:01.709Z",
+      "lastFetchAt": "2026-12-16T22:40:01.709Z",
       "lastFetchOk": true,
       "lastError": null
     },
     "kw10": {
       "pv": null,
       "bat": null,
-      "measureTime": "2026/12/17 07:20",
+      "measureTime": "2026/12/17 07:30",
       "waterLevelM": 0.2,
       "via": "サーバー(国交省 川の防災情報)",
-      "lastSuccessAt": "2026-12-16T22:30:04.207Z",
-      "lastFetchAt": "2026-12-16T22:30:04.207Z",
+      "lastSuccessAt": "2026-12-16T22:40:01.903Z",
+      "lastFetchAt": "2026-12-16T22:40:01.903Z",
+      "lastFetchOk": true,
+      "lastError": null
+    },
+    "kw11": {
+      "pv": null,
+      "bat": null,
+      "measureTime": "2026/12/17 07:30",
+      "waterLevelM": -0.32,
+      "via": "サーバー(国交省 川の防災情報)",
+      "lastSuccessAt": "2026-12-16T22:40:01.906Z",
+      "lastFetchAt": "2026-12-16T22:40:01.906Z",
       "lastFetchOk": true,
       "lastError": null
     }
   },
   "powerRelay": {
-    "lastTs": "2026-12-16T22:27:59.000Z"
+    "lastTs": "2026-12-16T22:33:57.000Z"
   }
 }
