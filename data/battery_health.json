@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T21:20:05.857Z",
+  "generatedAt": "2026-12-18T23:06:29.030Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -94,10 +94,10 @@
         11.851,
         11.781,
         12.106,
-        12.058,
-        11.895,
+        12.031,
+        11.891,
         11.803,
-        12.036,
+        11.996,
         11.776,
         11.684,
         11.825
@@ -124,9 +124,9 @@
       "nightGenMaxWh": 124,
       "capKeptFull": false,
       "degrade": {
-        "score": 2,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 7.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -134,11 +134,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 2,
-            "value": 19.3,
-            "text": "前夜の降下 23.8mV/hのままなら、11.96V → 下限11.5Vまで約19時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 7.3,
+            "value": 0.91,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.94Vから 12/19 の夜明け前(日の出の30分前)までに 1.12V 降下(同じ日の全拠点の中央値 1.12V の 1.00倍)。直近2日の倍率の中央値 0.91倍"
           }
         ],
         "reach": null,
@@ -148,6 +149,25 @@
           "floorV": 11.5,
           "vPerH": 0.0238,
           "hours": 19.3
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.941,
+              "dropV": 1.1160000000000014,
+              "fleetV": 1.116,
+              "ratio": 1
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.11,
+              "dropV": 0.34199999999999875,
+              "fleetV": 0.413,
+              "ratio": 0.83
+            }
+          ],
+          "ratio": 0.91
         }
       }
     },
@@ -237,8 +257,8 @@
         11.842,
         11.794,
         12.018,
-        11.798,
-        11.706,
+        11.794,
+        11.658,
         11.57,
         12.124,
         12.049
@@ -266,21 +286,22 @@
       "nightGenMaxWh": 124,
       "capKeptFull": false,
       "degrade": {
-        "score": 8.1,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 8.1,
-            "value": 41.3,
-            "text": "前夜の降下 15.4mV/hのままなら、12.13V → 下限11.5Vまで約41時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -290,6 +311,10 @@
           "floorV": 11.5,
           "vPerH": 0.0154,
           "hours": 41.3
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -300,13 +325,13 @@
       "socPct": 37,
       "nightA": 0.076,
       "vmin": 12.45,
-      "capacityAh": 12.8,
-      "fitR": 0.919,
-      "whPerV": 119,
-      "enduranceH": 28.9,
-      "usableAh": 2.18,
+      "capacityAh": 12.7,
+      "fitR": 0.925,
+      "whPerV": 118,
+      "enduranceH": 28.5,
+      "usableAh": 2.15,
       "capacityInitialAh": null,
-      "capacityNowAh": 13.6,
+      "capacityNowAh": 13.4,
       "degradePct": null,
       "capWindow": {
         "from": "2026-09-21",
@@ -377,13 +402,13 @@
         11.891,
         11.847,
         11.763,
-        11.939,
+        11.904,
         11.82,
-        11.702,
+        11.697,
         11.64,
         11.565,
         11.565,
-        11.834
+        11.829
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -396,16 +421,16 @@
       "capDaysAfterSwap": null,
       "mvSpansSwap": false,
       "ratedAh": 20,
-      "sohPct": 68,
+      "sohPct": 67,
       "mvPerAhNow": 129.9,
       "mvPerAhPrev": null,
       "nightNights": 8,
       "nightGenMaxWh": 29,
       "capKeptFull": false,
       "degrade": {
-        "score": 3.9,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 8,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "高",
         "fresh": false,
         "estimated": false,
@@ -413,11 +438,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 3.9,
-            "value": 26.1,
-            "text": "前夜の降下 15.8mV/hのままなら、11.91V → 下限11.5Vまで約26時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 8,
+            "value": 0.86,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.75Vから 12/19 の夜明け前(日の出の30分前)までに 0.91V 降下(同じ日の全拠点の中央値 1.12V の 0.81倍)。直近5日の倍率の中央値 0.86倍"
           }
         ],
         "reach": {
@@ -436,6 +462,46 @@
           "floorV": 11.5,
           "vPerH": 0.0158,
           "hours": 26.1
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.748,
+              "dropV": 0.9059999999999988,
+              "fleetV": 1.116,
+              "ratio": 0.81
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 11.798,
+              "dropV": 0.23300000000000054,
+              "fleetV": 0.413,
+              "ratio": 0.56
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.33,
+              "dropV": 0.7379999999999995,
+              "fleetV": 0.703,
+              "ratio": 1.05
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.317,
+              "dropV": 0.6590000000000007,
+              "fleetV": 0.508,
+              "ratio": 1.3
+            },
+            {
+              "day": "2026-12-15",
+              "peakV": 12.502,
+              "dropV": 0.7390000000000008,
+              "fleetV": 0.861,
+              "ratio": 0.86
+            }
+          ],
+          "ratio": 0.86
         }
       }
     },
@@ -446,13 +512,13 @@
       "socPct": 58,
       "nightA": 0.942,
       "vmin": 12.089,
-      "capacityAh": 38.5,
-      "fitR": 0.909,
-      "whPerV": 351,
-      "enduranceH": 15.5,
-      "usableAh": 14.61,
+      "capacityAh": 36.7,
+      "fitR": 0.928,
+      "whPerV": 335,
+      "enduranceH": 14.8,
+      "usableAh": 13.96,
       "capacityInitialAh": null,
-      "capacityNowAh": 42,
+      "capacityNowAh": 40.2,
       "degradePct": null,
       "capWindow": {
         "from": "2026-12-10",
@@ -523,13 +589,13 @@
         12.198,
         12.049,
         11.948,
-        11.97,
+        11.935,
         11.798,
         11.596,
-        11.499,
+        11.447,
         11.095,
         10.884,
-        12.106
+        12.093
       ],
       "swaps": [
         "2026-11-22",
@@ -546,28 +612,29 @@
       "capDaysAfterSwap": 1,
       "mvSpansSwap": false,
       "ratedAh": 50,
-      "sohPct": 84,
+      "sohPct": 80,
       "mvPerAhNow": 14,
       "mvPerAhPrev": 13.1,
       "nightNights": 22,
       "nightGenMaxWh": 158,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 95.6,
-            "text": "前夜の降下 17.9mV/hのままなら、12.21V → 下限10.5Vまで約96時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -577,6 +644,10 @@
           "floorV": 10.5,
           "vPerH": 0.0179,
           "hours": 95.6
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -665,10 +736,10 @@
         11.816,
         11.583,
         11.508,
-        11.732,
+        11.719,
         11.565,
-        12.19,
-        11.781,
+        12.159,
+        11.768,
         11.666,
         11.781
       ],
@@ -697,9 +768,9 @@
       "nightGenMaxWh": 162,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 5.4,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -707,11 +778,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 56.2,
-            "text": "前夜の降下 26.5mV/hのままなら、11.99V → 下限10.5Vまで約56時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 5.4,
+            "value": 1.07,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.91Vから 12/19 の夜明け前(日の出の30分前)までに 1.13V 降下(同じ日の全拠点の中央値 1.12V の 1.01倍)。直近2日の倍率の中央値 1.07倍"
           }
         ],
         "reach": null,
@@ -721,6 +793,25 @@
           "floorV": 10.5,
           "vPerH": 0.0265,
           "hours": 56.2
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.911,
+              "dropV": 1.129999999999999,
+              "fleetV": 1.116,
+              "ratio": 1.01
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.132,
+              "dropV": 0.4659999999999993,
+              "fleetV": 0.413,
+              "ratio": 1.13
+            }
+          ],
+          "ratio": 1.07
         }
       }
     },
@@ -811,7 +902,7 @@
         11.596,
         12.014,
         11.913,
-        11.877,
+        11.869,
         11.772,
         11.741,
         12.361
@@ -847,11 +938,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
             "score": 10,
-            "value": 95.2,
-            "text": "前夜の降下 9.7mV/hのままなら、12.42V → 下限11.5Vまで約95時間"
+            "value": 0.55,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.40Vから 12/19 の夜明け前(日の出の30分前)までに 1.04V 降下(同じ日の全拠点の中央値 1.12V の 0.93倍)。直近4日の倍率の中央値 0.55倍"
           }
         ],
         "reach": null,
@@ -861,6 +953,39 @@
           "floorV": 11.5,
           "vPerH": 0.0097,
           "hours": 95.2
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.399,
+              "dropV": 1.0379999999999985,
+              "fleetV": 1.116,
+              "ratio": 0.93
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 11.917,
+              "dropV": 0.17600000000000016,
+              "fleetV": 0.413,
+              "ratio": 0.43
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.273,
+              "dropV": 0.4350000000000005,
+              "fleetV": 0.703,
+              "ratio": 0.62
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.124,
+              "dropV": 0.24200000000000088,
+              "fleetV": 0.508,
+              "ratio": 0.48
+            }
+          ],
+          "ratio": 0.55
         }
       }
     },
@@ -948,10 +1073,10 @@
         11.79,
         11.675,
         12.339,
-        12.181,
+        12.146,
         11.917,
         11.82,
-        12.238,
+        12.181,
         11.886,
         11.798,
         11.891
@@ -981,9 +1106,9 @@
       "nightGenMaxWh": 164,
       "capKeptFull": false,
       "degrade": {
-        "score": 2.5,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 7,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -991,11 +1116,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 2.5,
-            "value": 21,
-            "text": "前夜の降下 24.7mV/hのままなら、12.02V → 下限11.5Vまで約21時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 7,
+            "value": 0.94,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.94Vから 12/19 の夜明け前(日の出の30分前)までに 1.05V 降下(同じ日の全拠点の中央値 1.12V の 0.94倍)。直近5日の倍率の中央値 0.94倍"
           }
         ],
         "reach": null,
@@ -1005,6 +1131,46 @@
           "floorV": 11.5,
           "vPerH": 0.0247,
           "hours": 21
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.937,
+              "dropV": 1.0459999999999994,
+              "fleetV": 1.116,
+              "ratio": 0.94
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.256,
+              "dropV": 0.37899999999999956,
+              "fleetV": 0.413,
+              "ratio": 0.92
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.889,
+              "dropV": 0.786999999999999,
+              "fleetV": 0.703,
+              "ratio": 1.12
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 13.06,
+              "dropV": 0.7430000000000003,
+              "fleetV": 0.508,
+              "ratio": 1.46
+            },
+            {
+              "day": "2026-12-15",
+              "peakV": 12.559,
+              "dropV": 0.734,
+              "fleetV": 0.861,
+              "ratio": 0.85
+            }
+          ],
+          "ratio": 0.94
         }
       }
     },
@@ -1093,9 +1259,9 @@
         11.987,
         11.851,
         11.847,
-        11.662,
+        11.658,
         11.57,
-        12.128,
+        12.071,
         11.816,
         11.719,
         11.864
@@ -1121,9 +1287,9 @@
       "nightGenMaxWh": 146,
       "capKeptFull": false,
       "degrade": {
-        "score": 3.6,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 5.6,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1131,11 +1297,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 3.6,
-            "value": 24.8,
-            "text": "前夜の降下 19.8mV/hのままなら、11.99V → 下限11.5Vまで約25時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 5.6,
+            "value": 1.05,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.97Vから 12/19 の夜明け前(日の出の30分前)までに 1.10V 降下(同じ日の全拠点の中央値 1.12V の 0.99倍)。直近2日の倍率の中央値 1.05倍"
           }
         ],
         "reach": null,
@@ -1145,6 +1312,25 @@
           "floorV": 11.5,
           "vPerH": 0.0198,
           "hours": 24.8
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.968,
+              "dropV": 1.1039999999999992,
+              "fleetV": 1.116,
+              "ratio": 0.99
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.264,
+              "dropV": 0.4609999999999985,
+              "fleetV": 0.413,
+              "ratio": 1.12
+            }
+          ],
+          "ratio": 1.05
         }
       }
     },
@@ -1235,8 +1421,8 @@
         11.913,
         11.842,
         11.728,
-        12.154,
-        11.891,
+        12.097,
+        11.886,
         11.798,
         12.018
       ],
@@ -1262,9 +1448,9 @@
       "nightGenMaxWh": 136,
       "capKeptFull": false,
       "degrade": {
-        "score": 7.4,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
+        "score": 4.9,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1272,11 +1458,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 7.4,
-            "value": 38.7,
-            "text": "前夜の降下 16.2mV/hのままなら、12.13V → 下限11.5Vまで約39時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 4.9,
+            "value": 1.1,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.18Vから 12/19 の夜明け前(日の出の30分前)までに 1.16V 降下(同じ日の全拠点の中央値 1.12V の 1.04倍)。直近2日の倍率の中央値 1.10倍"
           }
         ],
         "reach": null,
@@ -1286,6 +1473,25 @@
           "floorV": 11.5,
           "vPerH": 0.0162,
           "hours": 38.7
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.179,
+              "dropV": 1.1609999999999996,
+              "fleetV": 1.116,
+              "ratio": 1.04
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.286,
+              "dropV": 0.48299999999999876,
+              "fleetV": 0.413,
+              "ratio": 1.17
+            }
+          ],
+          "ratio": 1.1
         }
       }
     },
@@ -1373,13 +1579,13 @@
         11.508,
         11.895,
         11.662,
-        11.996,
+        11.97,
         11.877,
         11.746,
-        11.684,
+        11.658,
         11.535,
         11.53,
-        12.278
+        12.269
       ],
       "swaps": [
         "2026-12-11",
@@ -1403,21 +1609,22 @@
       "nightGenMaxWh": 61,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 67,
-            "text": "前夜の降下 12.9mV/hのままなら、12.36V → 下限11.5Vまで約67時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -1427,6 +1634,10 @@
           "floorV": 11.5,
           "vPerH": 0.0129,
           "hours": 67
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -1437,13 +1648,13 @@
       "socPct": 33,
       "nightA": 0.984,
       "vmin": 12.062,
-      "capacityAh": 55.5,
-      "fitR": 0.7,
-      "whPerV": 503,
-      "enduranceH": 7.3,
-      "usableAh": 7.22,
+      "capacityAh": 55.7,
+      "fitR": 0.701,
+      "whPerV": 504,
+      "enduranceH": 7.4,
+      "usableAh": 7.24,
       "capacityInitialAh": null,
-      "capacityNowAh": 59.8,
+      "capacityNowAh": 60,
       "degradePct": null,
       "capWindow": {
         "from": "2026-11-11",
@@ -1514,13 +1725,13 @@
         11.75,
         11.561,
         11.412,
-        11.697,
+        11.658,
         11.477,
-        11.179,
+        11.17,
         11.02,
-        11.684,
+        11.68,
         11.561,
-        11.737
+        11.724
       ],
       "swaps": [
         "2026-09-10",
@@ -1544,9 +1755,9 @@
       "nightGenMaxWh": 138,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 7.2,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1554,11 +1765,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 122.8,
-            "text": "前夜の降下 19.2mV/hのままなら、11.85V → 下限9.5Vまで約123時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 7.2,
+            "value": 0.92,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.77Vから 12/19 の夜明け前(日の出の30分前)までに 1.03V 降下(同じ日の全拠点の中央値 1.12V の 0.92倍)。直近1日の倍率の中央値 0.92倍"
           }
         ],
         "reach": null,
@@ -1568,6 +1780,18 @@
           "floorV": 9.5,
           "vPerH": 0.0192,
           "hours": 122.8
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.765,
+              "dropV": 1.0280000000000005,
+              "fleetV": 1.116,
+              "ratio": 0.92
+            }
+          ],
+          "ratio": 0.92
         }
       }
     },
@@ -1655,11 +1879,11 @@
         11.948,
         11.768,
         10.642,
-        12.031,
+        11.996,
         11.807,
-        11.491,
+        11.473,
         11.35,
-        11.79,
+        11.781,
         11.605,
         11.869
       ],
@@ -1691,9 +1915,9 @@
       "nightGenMaxWh": 139,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 4.7,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1701,11 +1925,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 62.9,
-            "text": "前夜の降下 23.8mV/hのままなら、12.00V → 下限10.5Vまで約63時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 4.7,
+            "value": 1.12,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.12Vから 12/19 の夜明け前(日の出の30分前)までに 1.25V 降下(同じ日の全拠点の中央値 1.12V の 1.12倍)。直近1日の倍率の中央値 1.12倍"
           }
         ],
         "reach": null,
@@ -1715,6 +1940,18 @@
           "floorV": 10.5,
           "vPerH": 0.0238,
           "hours": 62.9
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.122,
+              "dropV": 1.2530000000000001,
+              "fleetV": 1.116,
+              "ratio": 1.12
+            }
+          ],
+          "ratio": 1.12
         }
       }
     },
@@ -1805,10 +2042,10 @@
         11.601,
         12.203,
         11.979,
-        11.899,
+        11.851,
         11.636,
         11.614,
-        11.706
+        11.702
       ],
       "swaps": [
         "2026-12-11",
@@ -1831,9 +2068,9 @@
       "nightGenMaxWh": 136,
       "capKeptFull": false,
       "degrade": {
-        "score": 2.1,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 8.4,
+        "grade": "good",
+        "gradeLabel": "良好",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -1841,11 +2078,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 2.1,
-            "value": 19.6,
-            "text": "前夜の降下 16.1mV/hのままなら、11.82V → 下限11.5Vまで約20時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 8.4,
+            "value": 0.83,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.65Vから 12/19 の夜明け前(日の出の30分前)までに 0.94V 降下(同じ日の全拠点の中央値 1.12V の 0.84倍)。直近4日の倍率の中央値 0.83倍"
           }
         ],
         "reach": null,
@@ -1855,6 +2093,39 @@
           "floorV": 11.5,
           "vPerH": 0.0161,
           "hours": 19.6
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.651,
+              "dropV": 0.940999999999999,
+              "fleetV": 1.116,
+              "ratio": 0.84
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 11.965,
+              "dropV": 0.34699999999999953,
+              "fleetV": 0.413,
+              "ratio": 0.84
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.317,
+              "dropV": 0.5449999999999999,
+              "fleetV": 0.703,
+              "ratio": 0.78
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.335,
+              "dropV": 0.41800000000000104,
+              "fleetV": 0.508,
+              "ratio": 0.82
+            }
+          ],
+          "ratio": 0.83
         }
       }
     },
@@ -1944,8 +2215,8 @@
         11.794,
         11.653,
         12.128,
-        11.908,
-        11.798,
+        11.895,
+        11.75,
         11.671,
         12.234,
         12.207
@@ -1973,21 +2244,22 @@
       "nightGenMaxWh": 118,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 51,
-            "text": "前夜の降下 15.6mV/hのままなら、12.30V → 下限11.5Vまで約51時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -1997,6 +2269,10 @@
           "floorV": 11.5,
           "vPerH": 0.0156,
           "hours": 51
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -2083,7 +2359,7 @@
         13.394,
         13.394,
         13.381,
-        13.42
+        13.394
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -2187,10 +2463,10 @@
         11.543,
         12.001,
         11.913,
-        12.04,
+        12.001,
         11.904,
-        11.741,
-        11.68,
+        11.732,
+        11.64,
         11.565,
         11.952,
         12.071
@@ -2215,9 +2491,9 @@
       "nightGenMaxWh": 114,
       "capKeptFull": false,
       "degrade": {
-        "score": 7.6,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
+        "score": 4,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -2225,11 +2501,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 7.6,
-            "value": 39.2,
-            "text": "前夜の降下 17.3mV/hのままなら、12.18V → 下限11.5Vまで約39時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 4,
+            "value": 1.18,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.75Vから 12/19 の夜明け前(日の出の30分前)までに 1.68V 降下(同じ日の全拠点の中央値 1.12V の 1.50倍)。直近5日の倍率の中央値 1.18倍"
           }
         ],
         "reach": null,
@@ -2239,6 +2516,46 @@
           "floorV": 11.5,
           "vPerH": 0.0173,
           "hours": 39.2
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.746,
+              "dropV": 1.6750000000000007,
+              "fleetV": 1.116,
+              "ratio": 1.5
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.458,
+              "dropV": 0.5060000000000002,
+              "fleetV": 0.413,
+              "ratio": 1.23
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.343,
+              "dropV": 0.7780000000000005,
+              "fleetV": 0.703,
+              "ratio": 1.11
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.269,
+              "dropV": 0.5890000000000004,
+              "fleetV": 0.508,
+              "ratio": 1.16
+            },
+            {
+              "day": "2026-12-15",
+              "peakV": 12.849,
+              "dropV": 1.0150000000000006,
+              "fleetV": 0.861,
+              "ratio": 1.18
+            }
+          ],
+          "ratio": 1.18
         }
       }
     },
@@ -2326,10 +2643,10 @@
         11.135,
         10.519,
         11.46,
-        12.273,
+        12.234,
         12.049,
         11.776,
-        11.614,
+        11.543,
         11.152,
         10.91,
         12.053
@@ -2361,21 +2678,22 @@
       "nightGenMaxWh": 145,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 92.5,
-            "text": "前夜の降下 18.1mV/hのままなら、12.18V → 下限10.5Vまで約92時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -2385,6 +2703,10 @@
           "floorV": 10.5,
           "vPerH": 0.0181,
           "hours": 92.5
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -2472,7 +2794,7 @@
         11.583,
         11.983,
         11.838,
-        11.904,
+        11.869,
         11.746,
         11.526,
         11.53,
@@ -2501,7 +2823,7 @@
       "nightGenMaxWh": 138,
       "capKeptFull": false,
       "degrade": {
-        "score": 5.2,
+        "score": 4.2,
         "grade": "plan",
         "gradeLabel": "交換を検討",
         "confidence": "低",
@@ -2511,11 +2833,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 5.2,
-            "value": 30.6,
-            "text": "前夜の降下 22.0mV/hのままなら、12.17V → 下限11.5Vまで約31時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 4.2,
+            "value": 1.17,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.36Vから 12/19 の夜明け前(日の出の30分前)までに 1.30V 降下(同じ日の全拠点の中央値 1.12V の 1.17倍)。直近1日の倍率の中央値 1.17倍"
           }
         ],
         "reach": null,
@@ -2525,6 +2848,18 @@
           "floorV": 11.5,
           "vPerH": 0.022,
           "hours": 30.6
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.363,
+              "dropV": 1.3010000000000002,
+              "fleetV": 1.116,
+              "ratio": 1.17
+            }
+          ],
+          "ratio": 1.17
         }
       }
     },
@@ -2615,7 +2950,7 @@
         11.64,
         12.132,
         11.882,
-        11.776,
+        11.732,
         11.666,
         12.198,
         12.159
@@ -2642,21 +2977,22 @@
       "nightGenMaxWh": 140,
       "capKeptFull": false,
       "degrade": {
-        "score": 8.8,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 8.8,
-            "value": 43.6,
-            "text": "前夜の降下 17.4mV/hのままなら、12.26V → 下限11.5Vまで約44時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
@@ -2666,6 +3002,10 @@
           "floorV": 11.5,
           "vPerH": 0.0174,
           "hours": 43.6
+        },
+        "drop": {
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -2755,9 +3095,9 @@
         11.939,
         11.948,
         12.084,
-        11.772,
+        11.768,
         11.671,
-        12.203,
+        12.198,
         12.071,
         12.132
       ],
@@ -2784,9 +3124,9 @@
       "nightGenMaxWh": 186,
       "capKeptFull": false,
       "degrade": {
-        "score": 6.9,
-        "grade": "watch",
-        "gradeLabel": "経過観察",
+        "score": 5.8,
+        "grade": "plan",
+        "gradeLabel": "交換を検討",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -2794,11 +3134,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 6.9,
-            "value": 36.9,
-            "text": "前夜の降下 20.6mV/hのままなら、12.26V → 下限11.5Vまで約37時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 5.8,
+            "value": 1.04,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.29Vから 12/19 の夜明け前(日の出の30分前)までに 1.16V 降下(同じ日の全拠点の中央値 1.12V の 1.04倍)。直近1日の倍率の中央値 1.04倍"
           }
         ],
         "reach": null,
@@ -2808,6 +3149,18 @@
           "floorV": 11.5,
           "vPerH": 0.0206,
           "hours": 36.9
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.289,
+              "dropV": 1.157,
+              "fleetV": 1.116,
+              "ratio": 1.04
+            }
+          ],
+          "ratio": 1.04
         }
       }
     },
@@ -3100,7 +3453,7 @@
         13.61,
         13.614,
         13.605,
-        13.631
+        13.614
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -3126,7 +3479,7 @@
       "v0": 11.987,
       "socPct": 42,
       "nightA": 1.32,
-      "vmin": 12.03,
+      "vmin": 12.02,
       "capacityAh": 43.9,
       "fitR": 0.862,
       "whPerV": 395,
@@ -3204,7 +3557,7 @@
         11.539,
         11.359,
         11.174,
-        12.036,
+        11.987,
         11.834,
         11.574,
         11.583,
@@ -3233,7 +3586,7 @@
       "nightGenMaxWh": 136,
       "capKeptFull": false,
       "degrade": {
-        "score": 4.4,
+        "score": 4.3,
         "grade": "plan",
         "gradeLabel": "交換を検討",
         "confidence": "低",
@@ -3243,11 +3596,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 4.4,
-            "value": 27.8,
-            "text": "前夜の降下 17.5mV/hのままなら、11.99V → 下限11.5Vまで約28時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 4.3,
+            "value": 1.15,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.09Vから 12/19 の夜明け前(日の出の30分前)までに 1.21V 降下(同じ日の全拠点の中央値 1.12V の 1.09倍)。直近5日の倍率の中央値 1.15倍"
           }
         ],
         "reach": null,
@@ -3257,6 +3611,46 @@
           "floorV": 11.5,
           "vPerH": 0.0175,
           "hours": 27.8
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.091,
+              "dropV": 1.2139999999999986,
+              "fleetV": 1.116,
+              "ratio": 1.09
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.185,
+              "dropV": 0.42600000000000016,
+              "fleetV": 0.413,
+              "ratio": 1.03
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.761,
+              "dropV": 0.8219999999999992,
+              "fleetV": 0.703,
+              "ratio": 1.17
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.168,
+              "dropV": 0.5849999999999991,
+              "fleetV": 0.508,
+              "ratio": 1.15
+            },
+            {
+              "day": "2026-12-15",
+              "peakV": 13.091,
+              "dropV": 1.3629999999999995,
+              "fleetV": 0.861,
+              "ratio": 1.58
+            }
+          ],
+          "ratio": 1.15
         }
       }
     },
@@ -3266,7 +3660,7 @@
       "v0": 12.609,
       "socPct": 89,
       "nightA": 0.897,
-      "vmin": 12.3,
+      "vmin": 12.295,
       "capacityAh": 35.5,
       "fitR": 0.911,
       "whPerV": 329,
@@ -3344,10 +3738,10 @@
         11.803,
         11.706,
         11.587,
-        12.321,
-        12.159,
+        12.282,
+        12.15,
         11.979,
-        11.899,
+        11.851,
         11.671,
         11.592,
         12.532
@@ -3375,7 +3769,7 @@
       "nightGenMaxWh": 101,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
+        "score": 8.7,
         "grade": "good",
         "gradeLabel": "良好",
         "confidence": "低",
@@ -3385,11 +3779,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 94.6,
-            "text": "前夜の降下 11.7mV/hのままなら、12.61V → 下限11.5Vまで約95時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 8.7,
+            "value": 0.81,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 12.92Vから 12/19 の夜明け前(日の出の30分前)までに 0.39V 降下(同じ日の全拠点の中央値 1.12V の 0.35倍)。直近5日の倍率の中央値 0.81倍"
           }
         ],
         "reach": null,
@@ -3399,6 +3794,46 @@
           "floorV": 11.5,
           "vPerH": 0.0117,
           "hours": 94.6
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 12.924,
+              "dropV": 0.39199999999999946,
+              "fleetV": 1.116,
+              "ratio": 0.35
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 11.974,
+              "dropV": 0.3819999999999997,
+              "fleetV": 0.413,
+              "ratio": 0.92
+            },
+            {
+              "day": "2026-12-17",
+              "peakV": 12.304,
+              "dropV": 0.5009999999999994,
+              "fleetV": 0.703,
+              "ratio": 0.71
+            },
+            {
+              "day": "2026-12-16",
+              "peakV": 12.335,
+              "dropV": 0.4270000000000014,
+              "fleetV": 0.508,
+              "ratio": 0.84
+            },
+            {
+              "day": "2026-12-15",
+              "peakV": 12.779,
+              "dropV": 0.6950000000000003,
+              "fleetV": 0.861,
+              "ratio": 0.81
+            }
+          ],
+          "ratio": 0.81
         }
       }
     },
@@ -3489,10 +3924,10 @@
         11.816,
         11.592,
         11.376,
-        12.317,
+        12.291,
         12.053,
         11.908,
-        12.075
+        12.049
       ],
       "swaps": [
         "2026-09-11",
@@ -3518,9 +3953,9 @@
       "nightGenMaxWh": 144,
       "capKeptFull": false,
       "degrade": {
-        "score": 10,
-        "grade": "good",
-        "gradeLabel": "良好",
+        "score": 7.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -3528,11 +3963,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 10,
-            "value": 79.4,
-            "text": "前夜の降下 21.6mV/hのままなら、12.21V → 下限10.5Vまで約79時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 7.3,
+            "value": 0.92,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.10Vから 12/19 の夜明け前(日の出の30分前)までに 1.00V 降下(同じ日の全拠点の中央値 1.12V の 0.90倍)。直近2日の倍率の中央値 0.92倍"
           }
         ],
         "reach": null,
@@ -3542,6 +3978,25 @@
           "floorV": 10.5,
           "vPerH": 0.0216,
           "hours": 79.4
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.104,
+              "dropV": 1.001999999999999,
+              "fleetV": 1.116,
+              "ratio": 0.9
+            },
+            {
+              "day": "2026-12-18",
+              "peakV": 12.295,
+              "dropV": 0.38700000000000045,
+              "fleetV": 0.413,
+              "ratio": 0.94
+            }
+          ],
+          "ratio": 0.92
         }
       }
     },
@@ -3662,9 +4117,9 @@
       "nightGenMaxWh": 134,
       "capKeptFull": false,
       "degrade": {
-        "score": 2.8,
-        "grade": "replace",
-        "gradeLabel": "要交換",
+        "score": 6.2,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
         "estimated": false,
@@ -3672,11 +4127,12 @@
         "cappedBy": null,
         "parts": [
           {
-            "key": "floor",
-            "label": "下限までの放電",
-            "score": 2.8,
-            "value": 22.2,
-            "text": "前夜の降下 22.8mV/hのままなら、12.01V → 下限11.5Vまで約22時間"
+            "key": "drop",
+            "label": "前日の最大電圧からの降下",
+            "score": 6.2,
+            "value": 1,
+            "estimated": false,
+            "text": "前日の最大電圧からの降下: 前日の最大 13.01Vから 12/19 の夜明け前(日の出の30分前)までに 1.12V 降下(同じ日の全拠点の中央値 1.12V の 1.00倍)。直近1日の倍率の中央値 1.00倍"
           }
         ],
         "reach": null,
@@ -3686,6 +4142,18 @@
           "floorV": 11.5,
           "vPerH": 0.0228,
           "hours": 22.2
+        },
+        "drop": {
+          "days": [
+            {
+              "day": "2026-12-19",
+              "peakV": 13.007,
+              "dropV": 1.1210000000000004,
+              "fleetV": 1.116,
+              "ratio": 1
+            }
+          ],
+          "ratio": 1
         }
       }
     }
