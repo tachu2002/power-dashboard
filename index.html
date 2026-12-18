@@ -970,12 +970,12 @@
           <div class="health-note" id="rankHowto">
             <b>このランキングの目的</b> … 電池が底を尽きると機器が止まります。<b>止まる前に、劣化の早い電池を見つけて交換する</b>ための順位です。評価は「いま付いている電池」だけで行い、交換前の電池の値は使いません（交換した電池が新品とは限らないため）。全拠点を必ず採点します。<br>
             <b>並び順</b>（上ほど先に交換）… 点数の低い順です。同点のときだけ、電池切れで停止中 → 論外（晴れた日に一度も満充電へ届かない） → まもなく底（下限まであと12時間未満）の順に上へ並べます。この3つは並びとは別に、赤いラベルで目立たせます。<br>
-            <b>点数</b>（10.0が良好・低いほど交換が近い）は、<b>前夜の電圧降下だけ</b>で決めます。<br>
-            ・<b>前夜の電圧降下（下限までの放電）</b>… 直近の夜（0:00〜4:00）の電圧降下の速さのまま下がり続けたとき、0時の電圧から<b>その拠点の下限電圧</b>（北沢アンダーパス9.5V／多呂樋管・梅名樋管2号・芝橋・桜川・幸原山橋10.5V／既定11.5V）まで何時間かかるか。48時間以上で10.0、12時間以下で0です。<br>
+            <b>点数</b>（10.0が良好・低いほど交換が近い）は、<b>前日の最大電圧からの降下量の違いだけ</b>で決めます。<br>
+            ・<b>前日の最大電圧からの降下</b>… 前日の日中の<b>最大電圧</b>から、<b>全拠点で同じ経過時間（8時間後）</b>までに電圧が何V下がったか。電池ごとに降下量は明らかに違い、その違いをそのまま順位にします。天気で全拠点の降下量がそろって上下するので、<b>同じ日の全拠点の中央値に対する倍率</b>で比べ、直近5日の倍率の中央値で採点します（倍率0.8以下で10.0、1.4以上で0。全拠点と同じなら6.7）。8時間後がまだ日射のある時刻の日（夏など）や、全拠点で降下がほとんど無い日は使いません。<br>
             ・<b>「論外」は点数ではなく目印</b>… 晴れた日の日中に、電池が満充電（端子電圧13V以上）へ<b>一度も届いていない</b>拠点です。直近の晴れた3日のうち1日でも13Vに届いていれば論外にしません。全拠点は同じ地域で日射が共通なので、全拠点の半分以上が13Vに届き、前日もそうだった日を「晴れた日」とします（曇りの日と、曇りが続いた直後の最初の晴れ間は数えません）。点数は下げず、赤いラベルで知らせます。<br>
-            電池を交換したばかりで、交換後の夜の実測がまだ無い拠点は、消費電流と全拠点の標準的な放電の速さから見込んで採点します（確度「低」。実測の夜がそろえば自動で実測に置き換わります）。
+            電池を交換したばかりで、交換後に比べられる日がまだ無い拠点は、全拠点の標準（1.00倍）として仮に採点します（確度「低」。実測の日がそろえば自動で実測に置き換わります）。
             このランキングは「電池の傷み具合」の順で、「健全性の一覧」の状態（今すぐ持つか）とは見る観点が違います（各行に一覧の状態も添えています）。
-            前夜の降下は天気（前日の発電）の影響を受けるため、<b>点数は順位をつけるための目安</b>です。ランキングは更新のたびに入れ替わります。
+            降下量は消費電流（カメラなどの負荷）の大きさにも左右されるため、<b>点数は順位をつけるための目安</b>です。ランキングは更新のたびに入れ替わります。
           </div>
         </div>
 
@@ -2528,7 +2528,7 @@
    * ここでは点数の低い順(=交換が近い順)に並べ直して見せるだけ。同点は同じ順位にする。
    * 採点できないものは順位をつけず、「測定中」「交換直後」として下に分ける。
    * --------------------------------------------------------------------- */
-  var RANK_PART_ORDER = [["floor", "前夜の電圧降下(下限までの放電)"]];
+  var RANK_PART_ORDER = [["drop", "前日の最大電圧からの降下"]];
   var RANK_SOON_HOURS = 12;   // 下限まであと何時間未満を「まもなく底」とするか
   var RANK_TIER_LABEL = ["停止中", "論外", "まもなく底"];
   var RANK_GRADE_CLASS = { good: "ok", watch: "watch", plan: "warn", replace: "bad" };
@@ -2606,14 +2606,17 @@
       var parts = RANK_PART_ORDER.map(function (k) {
         var p = (d.parts || []).filter(function (x) { return x.key === k[0]; })[0];
         if (!p) return '<span class="rk-part rk-none">' + k[1] + " —</span>";
+        // 前日の降下量(V)と、同じ日の全拠点の中央値に対する倍率(直近の中央値)を添える
+        var dv = (k[0] === "drop" && d.drop && d.drop.days && d.drop.days.length && typeof d.drop.days[0].dropV === "number")
+          ? " <span class=\"rk-dv\">" + d.drop.days[0].dropV.toFixed(2) + "V降下・" + d.drop.ratio.toFixed(2) + "倍</span>" : "";
         return '<span class="rk-part' + (p.score < 5 ? " rk-low" : "") + '" title="' + p.text + '">' + k[1]
-          + " <b>" + p.score.toFixed(1) + "</b></span>";
+          + " <b>" + p.score.toFixed(1) + "</b>" + dv + "</span>";
       }).join("");
       var sub = [];
       var tbl = res.stateOf[r.id];
       if (tbl) sub.push("一覧の状態: " + tbl);
       if (d.fresh) sub.push("交換直後" + (typeof e.capDaysAfterSwap === "number" ? "（交換後" + e.capDaysAfterSwap + "日）" : ""));
-      if (d.estimated) sub.push("交換後の夜の実測がまだ無く、見込みで採点");
+      if (d.estimated) sub.push("交換後に比べられる日がまだ無く、標準値で仮採点");
       if (r.tier === 0) sub.push("電池切れで機器が止まっています。すぐ交換");
       if (r.tier === 2) sub.push("下限まであと" + fmtEndurance(res.hoursOf[r.id]) + "。止まる前に交換");
       if (d.fail13 && d.reach) {
@@ -2647,7 +2650,7 @@
         + '<div class="rk-score"><span class="rk-num">—</span><span class="rk-max">/10.0</span></div>'
         + '<div class="rk-gauge"></div>'
         + '<div class="rk-pill"><span class="ht-pill watch">' + why + "</span></div>"
-        + '<div class="rk-parts"><span class="rk-part rk-none">前夜の電圧降下(下限までの放電) —</span></div>' + batteryInstallHtml(r.id) + "</li>";
+        + '<div class="rk-parts"><span class="rk-part rk-none">前日の最大電圧からの降下 —</span></div>' + batteryInstallHtml(r.id) + "</li>";
     }).join("");
     list.innerHTML = rowHtml.join("") + unscoredHtml;
     other.innerHTML = unscored.length
