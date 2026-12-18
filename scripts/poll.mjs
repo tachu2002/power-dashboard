@@ -672,6 +672,27 @@ function findIntradaySwap(rows) {
   return found;
 }
 
+// 劣化ランキングの「最大電圧からの降下」: 前日の日中の最大電圧から、翌朝の日の出の直前(DAWN_BEFORE_SUNRISE_MIN分前)までの降下。
+const DROP_PEAK_FROM_H = 6, DROP_PEAK_TO_H = 15;   // 最大電圧を探す時間帯(JST)
+const DROP_PLATEAU_V = 0.02;                       // 満充電で頭打ちのとき、最大からこの幅以内の最後の時刻を起点にする
+const DAWN_BEFORE_SUNRISE_MIN = 30;                // 日の出のこの分数前の電圧を「夜明け前の電圧」とする
+const DAWN_MATCH_MS = 10 * 60000;                  // その時刻にいちばん近い点を探す許容(±10分)
+const MISHIMA_LAT = 35.1192, MISHIMA_LON = 138.9189;
+// 三島市のその日の日の出時刻[JST・UTCミリ秒]。太陽赤緯と均時差の近似式(誤差は数分)。dayKey = "YYYY-MM-DD"(JSTの日付)
+function sunriseMsJst(dayKey) {
+  const y = Number(dayKey.slice(0, 4)), mo = Number(dayKey.slice(5, 7)) - 1, d = Number(dayKey.slice(8, 10));
+  const n = Math.round((Date.UTC(y, mo, d) - Date.UTC(y, 0, 0)) / 86400000);
+  const rad = Math.PI / 180;
+  const decl = 23.45 * Math.sin(2 * Math.PI * (284 + n) / 365) * rad;
+  const B = 2 * Math.PI * (n - 81) / 364;
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);          // 分
+  const phi = MISHIMA_LAT * rad;
+  const cosH = (Math.cos(90.833 * rad) - Math.sin(phi) * Math.sin(decl)) / (Math.cos(phi) * Math.cos(decl));
+  const H = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad;                           // 度
+  const noonMin = 12 * 60 - (MISHIMA_LON - 135) * 4 - eot;                              // JST正午からのずれを補正した南中(分)
+  const riseMin = noonMin - H * 4;
+  return Date.UTC(y, mo, d) - 9 * 3600000 + riseMin * 60000;
+}
 // 中継サーバーの1日ぶんのCSV行から、拠点ごとの日次集計を作る。
 //   v0     … 0:00〜0:40 JST の平均電圧(充電の下駄が抜けた素の電圧)
 //   balWh  … その日の収支(発電Wh − 消費Wh)。積算の最終値どうしの差
@@ -726,6 +747,35 @@ function summarizePowerDay(rows) {
       });
       if (den > 0) vPerH = -(num / den) * 3600000;   // 下がっていればプラス
     }
+    // 日中の最大電圧(peakV)と、その日の夜明け前(日の出のDAWN_BEFORE_SUNRISE_MIN分前)の電圧(dawnV)。
+    // 最大電圧は日射のある時間帯(DROP_PEAK_FROM_H〜DROP_PEAK_TO_H時)の最大。満充電で頭打ちのときは、
+    // 最大から0.02V以内でいちばん遅い時刻(=電圧が下がり始める時刻)を起点にする。
+    // 夜明け前の電圧は発電0.5W未満の点だけ使う。「前日の最大 − その翌朝の夜明け前」が降下量(attachDegradation で組み合わせる)。
+    let peakV = null, peakAt = null, dawnV = null;
+    const dayPts = seg.filter(function (r) {
+      if (!(typeof r.bat === "number" && r.bat >= SWAP_MIN_VALID_V)) return false;
+      const h = toJstParts(r.fetchedAt).h;
+      return h >= DROP_PEAK_FROM_H && h <= DROP_PEAK_TO_H;
+    });
+    if (dayPts.length >= 12) {
+      const top = dayPts.reduce(function (m, r) { return r.bat > m ? r.bat : m; }, 0);
+      let at = null;
+      dayPts.forEach(function (r) { if (r.bat >= top - DROP_PLATEAU_V) at = r; });
+      peakV = top; peakAt = at.fetchedAt.toISOString();
+    }
+    {
+      const jp = toJstParts(seg[0].fetchedAt);
+      const key = jp.y + "-" + String(jp.mo + 1).padStart(2, "0") + "-" + String(jp.day).padStart(2, "0");
+      const tgt = sunriseMsJst(key) - DAWN_BEFORE_SUNRISE_MIN * 60000;
+      let best = null;
+      seg.forEach(function (r) {
+        if (!(typeof r.bat === "number" && r.bat >= SWAP_MIN_VALID_V)) return;
+        if (typeof r.pv === "number" && r.pv >= 0.5) return;
+        const dt = Math.abs(r.fetchedAt.getTime() - tgt);
+        if (dt <= DAWN_MATCH_MS && (best === null || dt < best.dt)) best = { dt: dt, r: r };
+      });
+      if (best) dawnV = best.r.bat;
+    }
     const last = seg[seg.length - 1];
     const bal = (last && typeof last.genWh === "number" && typeof last.useWh === "number")
       ? last.genWh - last.useWh : null;
@@ -742,7 +792,10 @@ function summarizePowerDay(rows) {
       nightA: hours > 2 ? r3(ah / hours) : null,
       // 夜間の電圧降下[V/h]。小さい値なので桁を多めに残す。
       nightVPerH: (hours > 2 && vPerH !== null) ? Math.round(vPerH * 100000) / 100000 : null,
-      vmin: vmin === null ? null : r3(vmin)
+      vmin: vmin === null ? null : r3(vmin),
+      peakV: peakV === null ? null : r3(peakV),
+      peakAt: peakAt,
+      dawnV: dawnV === null ? null : r3(dawnV)
     };
   });
   return out;
@@ -766,6 +819,8 @@ async function updatePowerDailyFile(todayRows) {
     // nightVPerH(夜間の電圧降下)・swapChecked(当日の載せ替え検出)を持たない古い形式の日は取り直す
     // 欠測(0V付近)が混ざって最低電圧が異常値になっている日も取り直す。
     if (ids.some(function (id) { return typeof day[id].vmin === "number" && day[id].vmin < SWAP_MIN_VALID_V; })) return true;
+    // 夜明け前の電圧(dawnV)を持たない古い形式の日も取り直す
+    if (ids.every(function (id) { return day[id].dawnV === undefined; })) return true;
     return ids.every(function (id) {
       return day[id].nightVPerH === undefined || !(Number(day[id].swapChecked) >= SWAP_CHECK_VERSION);
     });
@@ -1296,12 +1351,14 @@ function computeBatteryEndurance(store, longTerm) {
   return sites;
 }
 
-/* 劣化スコア(10.0満点・高いほど良好)と交換ランキング(2026-11-12 利用者の指示で「前夜の電圧降下だけ」に変更)
+/* 劣化スコア(10.0満点・高いほど良好)と交換ランキング(2026-12-18 利用者の指示で「前日の最大電圧からの降下量の違い」に変更)
  * -----------------------------------------------------------------------
  * 点数にするのは次の1つだけ(容量・朝の回復・満充電への到達は点数に入れない)。
- *   下限までの放電 … 前夜(0:00〜4:00)の電圧降下の速さのまま下がり続けたとき、0時の電圧から
- *      その拠点の下限電圧(北沢9.5V／多呂・梅名2号・芝橋・桜川・幸原山橋10.5V／既定11.5V)まで何時間かかるか。
- *      48時間以上=10点、12時間以下=0点。
+ *   前日の最大電圧からの降下 … 前日の日中の最大電圧(peakV)から、翌朝の日の出の直前(DAWN_BEFORE_SUNRISE_MIN分前の電圧 dawnV)までに
+ *      電圧が何V下がったか。電池ごとに降下量が違う、その違いを順位にする。
+ *      天気で全拠点の降下量が一緒に上下するので、同じ日の全拠点の中央値に対する倍率で比べ、
+ *      直近 DEGRADE_DROP_DAYS 日の倍率の中央値で採点する。倍率0.7以下=10点、1.5以上=0点。
+ *   (旧方式: 前夜の降下の速さのまま下限まで何時間か。下限までの時間 deg.floor は「持ち」の概算とラベルのために残す)
  * 「論外」(fail13)は点数ではなく目印: 晴れた日の日中に、一度も満充電(端子電圧13V以上)へ届いていない電池。
  *      全拠点は同じ地域で日射が共通なので、全拠点の半分以上が13Vに届き、前日もそうだった日を「晴れた日」とする
  *      (曇りの日と、曇りが続いた直後の最初の晴れ間は、深く放電した電池が1日では戻りきれないので数えない)。
@@ -1317,6 +1374,11 @@ const DEGRADE_REACH_MIN_DAYS = 8;        // 晴れた日が何日あれば割合
 const DEGRADE_REACH_FULL = 0.95, DEGRADE_REACH_ZERO = 0.40;   // 届いた割合: 95%以上=10点、40%以下=0点
 const DEGRADE_REACH_RECENT = 3;          // 直近の晴れた何日の中で、一度も13Vに届かなければ「論外」か
 const DEGRADE_FLOOR_FULL_H = 48, DEGRADE_FLOOR_ZERO_H = 12;
+const DEGRADE_DROP_DAYS = 5;             // 降下量の倍率を何日ぶんの中央値で見るか(1にすると前日だけ)
+const DEGRADE_DROP_LOOKBACK_DAYS = 14;   // 倍率を探す日数(新しい順)
+const DEGRADE_DROP_RATIO_FULL = 0.7, DEGRADE_DROP_RATIO_ZERO = 1.5;   // 全拠点の中央値の倍率: 0.7以下=10点、1.5以上=0点
+const DEGRADE_DROP_FLEET_MIN_V = 0.12;   // その日の全拠点の中央値がこれ未満(曇りで降下がほぼ無い日)は比べない
+const DEGRADE_DROP_MAX_V = 2.5;          // これを超える降下は欠測・載せ替えとみなして使わない
 const DEGRADE_NIGHT_LOOKBACK_DAYS = 14;  // 「前夜」として探す日数(直近に夜間の実測が無い拠点でも採点するため、新しい順に最大14日)
 const DEGRADE_FRESH_DAYS = 14;           // 交換してからこの日数に満たなければ「交換直後」
 const DEGRADE_GRADES = [                 // 点数の下限 → 区分
@@ -1363,6 +1425,20 @@ function attachDegradation(sites, dayMap, days) {
     const m = medianOf(v);
     return m === null ? dflt : m;
   };
+  const validDrop = function (x) { return typeof x === "number" && x >= 0 && x <= DEGRADE_DROP_MAX_V; };
+  const dropCache = {};
+  // その日の朝の降下量 = 前日の最大電圧(peakV) − その日の夜明け前の電圧(dawnV)
+  const dropFor = function (day, id) {
+    const prev = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+    const a = ((dayMap[prev] || {})[id] || {}).peakV, z = ((dayMap[day] || {})[id] || {}).dawnV;
+    return (typeof a === "number" && typeof z === "number") ? a - z : null;
+  };
+  const fleetDropMedian = function (day) {
+    if (day in dropCache) return dropCache[day];
+    const vs = ids.map(function (i) { return dropFor(day, i); }).filter(validDrop);
+    const m = vs.length >= minFleet ? medianOf(vs) : null;
+    return (dropCache[day] = (m !== null && m >= DEGRADE_DROP_FLEET_MIN_V) ? m : null);
+  };
   const fleet = { mv: medOf("mvPerAhNow", 12), nightA: medOf("nightA", 1), v0: medOf("v0", 12.2) };
   ids.forEach(function (id) {
     const e = sites[id];
@@ -1397,10 +1473,7 @@ function attachDegradation(sites, dayMap, days) {
           const hours = Math.max(0, (d.v0 - floorV) / d.nightVPerH);
           deg.floor = { day: dayAt(b), v0: Math.round(d.v0 * 1000) / 1000, floorV: floorV,
             vPerH: Math.round(d.nightVPerH * 10000) / 10000, hours: Math.round(hours * 10) / 10 };
-          floor = Math.round(clamp01((hours - DEGRADE_FLOOR_ZERO_H) / (DEGRADE_FLOOR_FULL_H - DEGRADE_FLOOR_ZERO_H)) * 100) / 10;
-          deg.parts.push({ key: "floor", label: "下限までの放電", score: floor, value: deg.floor.hours,
-            text: (b === 0 ? "前夜" : "直近の夜(" + dayAt(b).slice(5).replace("-", "/") + ")") + "の降下 " + (d.nightVPerH * 1000).toFixed(1) + "mV/hのままなら、" + d.v0.toFixed(2) + "V → 下限" + floorV.toFixed(1)
-              + "Vまで約" + Math.round(hours) + "時間" });
+          floor = hours;   // 点数には使わない(「持ち」の概算とラベル用の下限までの時間)
         }
       }
 
@@ -1409,7 +1482,7 @@ function attachDegradation(sites, dayMap, days) {
     // 交換後の夜の実測がまだ無い拠点(交換した当日など)も、必ず採点する。
     // 機器の夜間の消費電流と、全拠点の標準的な放電の速さ(1Ahあたりの降下)から「下限まで何時間か」を見込む。
     // 見込みなので確度は「低」。実測の夜がそろえば、自動で実測に置き換わる。
-    if (!deg.parts.some(function (q) { return q.key === "floor"; })) {
+    if (!deg.floor) {
       const A = typeof e.nightA === "number" && e.nightA > 0 ? e.nightA : fleet.nightA;
       const mv = fleet.mv;
       const vRest = e.lastSwapAt ? (typeof e.lastSwapVAfter === "number" ? e.lastSwapVAfter : fleet.v0)
@@ -1418,10 +1491,36 @@ function attachDegradation(sites, dayMap, days) {
       const hours = Math.max(0, (vRest - floorV) / (A * mv / 1000));
       deg.floor = { day: null, v0: Math.round(vRest * 1000) / 1000, floorV: floorV, vPerH: Math.round(A * mv / 1000 * 10000) / 10000,
         hours: Math.round(hours * 10) / 10, estimated: true };
-      const sc = Math.round(clamp01((hours - DEGRADE_FLOOR_ZERO_H) / (DEGRADE_FLOOR_FULL_H - DEGRADE_FLOOR_ZERO_H)) * 100) / 10;
-      deg.parts.push({ key: "floor", label: "下限までの放電", score: sc, value: deg.floor.hours, estimated: true,
-        text: "交換後の夜の実測がまだ無いため見込み: 消費 " + A.toFixed(2) + "A × 標準の降下 " + mv.toFixed(0) + "mV/Ah で、"
-          + vRest.toFixed(2) + "V → 下限" + floorV.toFixed(1) + "Vまで約" + Math.round(hours) + "時間" });
+    }
+    // 点数: 前日の最大電圧からの降下量(全拠点の同じ日の中央値に対する倍率)
+    {
+      const since = e.lastSwapAt || null;
+      const ratios = [];
+      for (let b = 0; b < DEGRADE_DROP_LOOKBACK_DAYS && ratios.length < DEGRADE_DROP_DAYS && lastDay; b++) {
+        const day = dayAt(b);
+        if (since && new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10) <= since) continue;   // 交換前の電池の値は使わない(起点の前日が交換前なら使わない)
+        const dv = dropFor(day, id);
+        const fleetV = fleetDropMedian(day);
+        if (fleetV === null || !validDrop(dv)) continue;
+        const pk = (dayMap[new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10)] || {})[id];
+        ratios.push({ day: day, peakV: pk ? pk.peakV : null, dropV: dv, fleetV: fleetV, ratio: dv / fleetV });
+      }
+      let ratio, text, estimatedDrop = false;
+      if (ratios.length) {
+        ratio = medianOf(ratios.map(function (x) { return x.ratio; }));
+        const L = ratios[0];
+        text = "前日の最大電圧からの降下: 前日の最大" + (typeof L.peakV === "number" ? " " + L.peakV.toFixed(2) + "V" : "")
+          + "から " + L.day.slice(5).replace("-", "/") + " の夜明け前(日の出の" + DAWN_BEFORE_SUNRISE_MIN + "分前)までに " + L.dropV.toFixed(2) + "V 降下(同じ日の全拠点の中央値 " + L.fleetV.toFixed(2) + "V の "
+          + (L.ratio).toFixed(2) + "倍)。直近" + ratios.length + "日の倍率の中央値 " + ratio.toFixed(2) + "倍";
+      } else {
+        // 交換直後などで比べられる日がまだ無い拠点も必ず採点する。標準(全拠点の中央値と同じ=1.0倍)として仮採点し、確度は「低」。
+        ratio = 1; estimatedDrop = true;
+        text = "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点";
+      }
+      const sc = Math.round(clamp01((DEGRADE_DROP_RATIO_ZERO - ratio) / (DEGRADE_DROP_RATIO_ZERO - DEGRADE_DROP_RATIO_FULL)) * 100) / 10;
+      deg.drop = { days: ratios.map(function (x) { return { day: x.day, peakV: x.peakV, dropV: x.dropV, fleetV: Math.round(x.fleetV * 1000) / 1000, ratio: Math.round(x.ratio * 100) / 100 }; }),
+        ratio: Math.round(ratio * 100) / 100 };
+      deg.parts.push({ key: "drop", label: "前日の最大電圧からの降下", score: sc, value: Math.round(ratio * 100) / 100, estimated: estimatedDrop, text: text });
     }
     const got = deg.parts.map(function (p) { return p.score; });
     deg.score = Math.round(got.reduce(function (a, b) { return a + b; }, 0) / got.length * 10) / 10;
@@ -1946,5 +2045,5 @@ export {
   BATTERY_RATED_CANDIDATES, BATTERY_NIGHT_WINDOW,
   BATTERY_FULL_REST_V, BATTERY_WINDOW_SEARCH_DAYS, BATTERY_MV_MAX_V0, SWAP_MAX_BEFORE_V, SWAP_MAX_AFTER_V,
   SWAP_CHECK_VERSION, capacityPairs,
-  DEGRADE_REACH_V, DEGRADE_GRADES, degradeGradeOf, attachDegradation, batteryFloorVoltage, BATTERY_FLOOR_OVERRIDE_V
+  DEGRADE_REACH_V, DEGRADE_GRADES, degradeGradeOf, attachDegradation, batteryFloorVoltage, BATTERY_FLOOR_OVERRIDE_V, sunriseMsJst, DEGRADE_DROP_DAYS
 };
