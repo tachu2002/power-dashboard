@@ -496,7 +496,7 @@ export async function run() {
       // nightVPerH を持たせておく(持たない日は「古い形式」とみなして取り直されるため)
       // swapChecked も同様(当日の載せ替え検出を済ませた新しい形式の印)
       daysOut[k][id] = { v0: Math.round(v * 1000) / 1000, balWh: b,
-        nightA: plan[id].nightA || null, nightVPerH: 0.015, swapChecked: 3,
+        nightA: plan[id].nightA || null, nightVPerH: 0.015, swapChecked: 3, dawnV: null,
         vmin: Math.round((v - 0.05) * 1000) / 1000 };
       v += (plan[id].noisy ? 0 : b / WH_PER_V) + noise;
     }
@@ -776,7 +776,7 @@ export async function run() {
     const b = LT_BAL[back % LT_BAL.length];
     if (k === bAt) mv = 12.4;                        // 1回目の交換
     if (k === cAt) mv = 12.5;                        // 2回目の交換(直近3日しかない)
-    const e = { v0: Math.round(mv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015, vmin: 11.9, swapChecked: 3 };
+    const e = { v0: Math.round(mv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015, vmin: 11.9, swapChecked: 3, dawnV: null };
     const prevK = dayKey(now - (back + 1) * 24 * HOUR);
     if (k === bAt) Object.assign(multi.days[prevK].cam54, { swapAt: at(16, 0).toISOString(), swapVBefore: 11.5, swapVAfter: 12.4 });
     multi.days[k] = { cam54: e };
@@ -804,7 +804,7 @@ export async function run() {
     const k = dayKey(now - back * 24 * HOUR);
     const b = LT_BAL[back % LT_BAL.length];
     swapStore.days[k] = { cam03: { v0: 12.0 + (back % 3) * 0.01, balWh: b, nightA: 1, nightVPerH: 0.015,
-      vmin: 11.8, swapChecked: 3 } };
+      vmin: 11.8, swapChecked: 3, dawnV: null } };
   }
   swapStore.days[dayKey(now - 24 * HOUR)].cam03.swapAt = at(16, 3).toISOString();
   swapStore.days[dayKey(now - 24 * HOUR)].cam03.swapVBefore = 11.34;
@@ -824,14 +824,14 @@ export async function run() {
     const k = dayKey(now - back * 24 * HOUR);
     const b = LT_BAL[back % LT_BAL.length];
     goodStore.days[k] = { cam03: { v0: Math.round(gv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015,
-      vmin: 11.8, swapChecked: 3 } };
+      vmin: 11.8, swapChecked: 3, dawnV: null } };
     gv += b / 400;                                    // 400Wh/V の電池(当てはまりは良い)
   }
   const yk = dayKey(now - 24 * HOUR);
   Object.assign(goodStore.days[yk].cam03, { swapAt: at(16, 3).toISOString(), swapVBefore: 11.34, swapVAfter: 12.3 });
   // 今日の0時電圧は交換後の電池の値(前日より1V高い)
   goodStore.days[dayKey(now)] = { cam03: { v0: Math.round((gv + 1.0) * 1000) / 1000, balWh: -30, nightA: 1,
-    nightVPerH: 0.015, vmin: 12.2, swapChecked: 3 } };
+    nightVPerH: 0.015, vmin: 12.2, swapChecked: 3, dawnV: null } };
   const g03 = M.computeBatteryEndurance(goodStore, null).cam03;
   r.check("s21-g 交換後の0時電圧が届いても、仮置きの容量は交換より前の日だけで測る(持ち比較から消えない)",
     g03 && typeof g03.capacityAh === "number" && g03.capStale === true && g03.fitR >= 0.9
@@ -897,7 +897,7 @@ export async function run() {
   r.check("s22-c 交換の再判定のための版が3", M.SWAP_CHECK_VERSION === 3, M.SWAP_CHECK_VERSION);
   r.check("s22-d 放電速度(mV/Ah)に使う夜の上限電圧が12.25V", M.BATTERY_MV_MAX_V0 === 12.25, M.BATTERY_MV_MAX_V0);
 
-  /* ---- s23: 劣化スコア(10.0満点・高いほど良好)。点数は「前夜の降下で下限まで何時間か」だけ。13Vに一度も届かない「論外」は目印 ---- */
+  /* ---- s23: 劣化スコア(10.0満点・高いほど良好)。点数は「前日の最大電圧からの降下量(同じ日の全拠点の中央値との倍率)」だけ。13Vに一度も届かない「論外」は目印 ---- */
   {
     const mk = (o) => Object.assign({ mains: false, lastSwapAt: null, capDaysAfterSwap: null }, o || {});
     const sitesD = {
@@ -905,7 +905,8 @@ export async function run() {
       miss: mk(),                                                     // 直近の晴れた日に一度も13Vに届かない
       twice: mk(),                                                    // 直近の晴れた3日のうち2日届かないが、1日は届いた
       once: mk(),                                                     // 届かなかったのは直近3日のうち1日だけ
-      fast: mk(),                                                     // 前夜の降下が速く、下限まで短い
+      fast: mk(),                                                     // 前夜の降下が速く、下限まで短い。最大電圧からの降下も大きい(全拠点の1.6倍)
+      slow: mk(),                                                     // 最大電圧からの降下が小さい(全拠点の0.7倍)
       cam03: mk(),                                                    // 下限9.5V
       swapped: mk({ lastSwapAt: dayKey(now - 20 * 24 * HOUR), capDaysAfterSwap: 20 }),
       fresh: mk({ lastSwapAt: dayKey(now - 3 * 24 * HOUR), capDaysAfterSwap: 3 }),
@@ -925,44 +926,106 @@ export async function run() {
         if (!cloudy && id === "once" && back === 1) vmax = 12.8;
         if (id === "swapped" && !cloudy && k < dayKey(now - 20 * 24 * HOUR)) vmax = 12.8;    // 交換前は届かなかった
         const night = id === "fast" ? 0.06 : 0.012;                                          // V/h
-        dayMapD[k][id] = { v0: id === "cam03" ? 10.0 : 12.0, vmax, nightVPerH: night };
-        if (id === "pre" && back === 0) delete dayMapD[k][id].nightVPerH;
+        // 前日の最大電圧(peakV)から翌朝の夜明け前(dawnV)までの降下[V]。天気で全拠点が一緒に上下する(曇りの日は0.3V・晴れの日は0.8V)。
+        // その日の dawnV = 前日の peakV − 降下量。降下量には拠点ごとの倍率を掛ける。
+        const mult = id === "fast" ? 1.6 : id === "slow" ? 0.7 : 1.0;
+        const dropToday = (cloudy ? 0.3 : 0.8) * mult;
+        dayMapD[k][id] = { v0: id === "cam03" ? 10.0 : 12.0, vmax, nightVPerH: night, peakV: 13.5, dawnV: 13.5 - dropToday };
+        if (id === "pre" && back === 0) { delete dayMapD[k][id].nightVPerH; delete dayMapD[k][id].dawnV; }
       });
     }
     M.attachDegradation(sitesD, dayMapD, daysD);
     const D = (id) => sitesD[id].degrade;
     const part = (id, key) => (D(id).parts || []).find((q) => q.key === key);
     r.check("s23-a 曇りの日は数えず、毎回届く拠点は「論外」にならない。満充電は点数に入れない(評価は前夜の降下だけ)",
-      !part("a", "charge") && D("a").fail13 === false && D("a").reach.days >= 15 && D("a").parts.length === 1, D("a"));
+      !part("a", "charge") && D("a").fail13 === false && D("a").reach.days >= 15 && D("a").parts.length === 1 && D("a").parts[0].key === "drop", D("a"));
     r.check("s23-b 直近の晴れた3日に一度も13Vへ届かない拠点は「論外」。ただし点数は下げず、前夜の降下だけで決まる",
       D("miss").fail13 === true && D("miss").gradeLabel === "論外" && D("miss").cappedBy === null
-      && Math.abs(D("miss").score - part("miss", "floor").score) < 0.06 && D("miss").score > 3.9, D("miss"));
+      && Math.abs(D("miss").score - part("miss", "drop").score) < 0.06 && D("miss").score > 3.9, D("miss"));
     r.check("s23-b2 直近の晴れた3日のうち1日でも13Vに届いていれば、2日届かなくても論外にしない",
       D("twice").fail13 === false && D("twice").reach.recentMissed === 2 && D("twice").gradeLabel !== "論外", D("twice").reach);
     r.check("s23-c 届かなかったのが直近の晴れた3日のうち1日だけなら論外にしない", D("once").fail13 === false && D("once").reach.recentMissed === 1, D("once"));
-    r.check("s23-d 前夜の降下の速さで下限まで何時間かを出す(0時12.0V・0.012V/h・下限11.5V → 約42時間)",
-      D("a").floor && Math.abs(D("a").floor.hours - 41.7) < 0.2 && Math.abs(part("a", "floor").score - 8.3) < 0.2, D("a").floor);
-    r.check("s23-e 降下が速いと点数が下がる(0.06V/h → 約8時間 → 0点)", D("fast").floor.hours < 12 && part("fast", "floor").score === 0, D("fast").floor);
+    r.check("s23-d 下限までの時間は点数に使わず、持ちの概算・ラベル用に残す(0時12.0V・0.012V/h・下限11.5V → 約42時間)",
+      D("a").floor && Math.abs(D("a").floor.hours - 41.7) < 0.2 && !part("a", "floor"), D("a").floor);
+    r.check("s23-e 最大電圧からの降下が大きいと点数が下がり(全拠点の1.6倍 → 0点)、小さいと10点(0.7倍)。全拠点と同じ(1.0倍)は6.3点",
+      part("fast", "drop").score === 0 && part("slow", "drop").score === 10 && Math.abs(part("a", "drop").score - 6.3) < 0.06
+      && part("fast", "drop").value === 1.6 && D("fast").floor.hours < 12, [part("fast", "drop"), part("slow", "drop"), part("a", "drop")]);
     r.check("s23-f 下限は拠点ごと(北沢cam03は9.5V: 10.0V − 9.5V = 0.5V → 約42時間)",
       D("cam03").floor.floorV === 9.5 && Math.abs(D("cam03").floor.hours - 41.7) < 0.2, D("cam03").floor);
-    r.check("s23-g 点数は前夜の降下(下限までの放電)の点そのもの",
-      Math.abs(D("a").score - part("a", "floor").score) < 0.06 && D("a").confidence === "高", D("a"));
+    r.check("s23-g 点数は最大電圧からの降下の点そのもの。確度は実測の日があれば「高」",
+      Math.abs(D("a").score - part("a", "drop").score) < 0.06 && D("a").confidence === "高" && D("a").drop.days.length === 5, D("a"));
     r.check("s23-h 交換した拠点は交換後の日だけで数える(交換前に届かなかった分は引きずらない)",
       D("swapped").fail13 === false && D("swapped").reach.rate === 1, D("swapped").reach);
     r.check("s23-i 交換直後の拠点も採点する(交換後の日・夜だけで数え、確度は「低」)／常時電源は対象外",
       typeof D("fresh").score === "number" && D("fresh").fresh === true && D("fresh").confidence === "低"
       && D("fresh").reach.days <= 4 && sitesD.mains.degrade === undefined, D("fresh"));
     r.check("s23-o 交換後の夜の実測が無い拠点も必ず採点する(消費電流と全拠点の標準の降下から見込み・確度「低」・交換前の値は使わない)",
-      typeof D("pre").score === "number" && D("pre").estimated === true && D("pre").confidence === "低" && D("pre").floor.estimated === true && D("pre").floor.day === null, D("pre"));
+      typeof D("pre").score === "number" && D("pre").estimated === true && D("pre").confidence === "低" && D("pre").floor.estimated === true && D("pre").floor.day === null
+      && part("pre", "drop").estimated === true && Math.abs(D("pre").score - 6.3) < 0.06, D("pre"));
     r.check("s23-j 区分は 8.0以上=良好 / 6.0以上=経過観察 / 4.0以上=交換を検討 / 未満=要交換",
       M.degradeGradeOf(8.0).label === "良好" && M.degradeGradeOf(7.9).label === "経過観察" && M.degradeGradeOf(5.9).label === "交換を検討"
       && M.degradeGradeOf(3.9).label === "要交換", [8.0, 7.9, 5.9, 3.9].map((v) => M.degradeGradeOf(v).label));
     r.check("s23-k 点数は小数1桁で0〜10に収まり、容量・朝の回復は使わない",
       ["a", "miss", "fast", "once"].every((id) => D(id).score >= 0 && D(id).score <= 10 && Math.abs(D(id).score * 10 - Math.round(D(id).score * 10)) < 1e-9)
-      && D("a").parts.every((q) => q.key === "floor"), D("a").parts.map((q) => q.key));
+      && D("a").parts.every((q) => q.key === "drop"), D("a").parts.map((q) => q.key));
     r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/桜川/幸原山橋10.5V・中村橋は既定11.5V)",
       M.batteryFloorVoltage("cam11") === 11.5 && M.batteryFloorVoltage("cam03") === 9.5
       && ["cam14", "cam09", "cam43", "cam42", "cam55"].every((id) => M.batteryFloorVoltage(id) === 10.5) && M.batteryFloorVoltage("cam52") === 11.5, M.BATTERY_FLOOR_OVERRIDE_V);
+    r.check("s23-p 天気で全拠点が一緒に上下しても倍率は変わらない(曇りの日0.3V・晴れの日0.8Vでも、同じ拠点は同じ倍率)",
+      D("fast").drop.days.length === 5 && D("fast").drop.days.every((x) => x.ratio === 1.6) && D("fast").drop.days.some((x) => x.fleetV < 0.5) === false, D("fast").drop);
+  }
+  {
+    // 降下量の外れ値・曇りの日・交換前の値の扱い
+    const sitesP = {}, ids = ["a", "b", "c", "d", "e"];
+    ids.forEach((id) => { sitesP[id] = { mains: false, lastSwapAt: null, capDaysAfterSwap: null }; });
+    sitesP.e.lastSwapAt = dayKey(now - 3 * 24 * HOUR); sitesP.e.capDaysAfterSwap = 3;
+    const dm = {}, dd = [];
+    for (let back = 9; back >= 0; back--) {
+      const k = dayKey(now - back * 24 * HOUR); dd.push(k); dm[k] = {};
+      ids.forEach((id) => {
+        let drop = 0.5;
+        if (back === 0) drop = null;                                   // 今朝の夜明け前の電圧がまだ無い
+        if (back === 1 && id === "b") drop = -0.4;                     // 負の降下(欠測・載せ替え)は使わない
+        if (back === 2 && id === "b") drop = 3.1;                      // 大きすぎる降下も使わない
+        if (back === 4) drop = 0.03;                                   // ほぼ降下が無い日(全拠点の中央値が小さい)は比べない
+        if (id === "e" && back >= 3) drop = 1.5;                       // eは3日前に交換: 交換前の大きい降下は使わない
+        dm[k][id] = { v0: 12.0, vmax: 13.5, nightVPerH: 0.012, peakV: 13.5, dawnV: drop === null ? null : 13.5 - drop };
+      });
+    }
+    M.attachDegradation(sitesP, dm, dd);
+    const P = (id) => sitesP[id].degrade;
+    r.check("s23-q 負の降下・大きすぎる降下・全拠点でほぼ降下が無い日・夜明け前の電圧が無い日は使わず、交換前の日も使わない",
+      P("b").drop.days.every((x) => x.dropV > 0 && x.dropV < 3 && x.day !== dayKey(now - 4 * 24 * HOUR) && x.day !== dayKey(now))
+      && !P("b").drop.days.some((x) => x.day === dayKey(now - 1 * 24 * HOUR) || x.day === dayKey(now - 2 * 24 * HOUR)) && P("b").drop.days.length === 5
+      && P("e").drop.days.every((x) => x.day > dayKey(now - 3 * 24 * HOUR)) && P("e").drop.days.length <= 2, [P("b").drop, P("e").drop]);
+  }
+  {
+    // 日次集計: 日中の最大電圧(peakV)と、その日の夜明け前(日の出の30分前)の電圧(dawnV)。日の出の時刻は三島市の計算値
+    const rise = M.sunriseMsJst(dayKey(now - 24 * HOUR));
+    const riseJst = new Date(rise + 9 * HOUR);
+    const riseMin = riseJst.getUTCHours() * 60 + riseJst.getUTCMinutes();
+    const mkDay = (litAtDawn) => {
+      const rows = [];
+      for (let m = 0; m <= 23 * 60 + 55; m += 5) {
+        const hh = Math.floor(m / 60), mm = m % 60;
+        let bat, pv = 0;
+        if (m < riseMin - 20) bat = 12.5;                                // 夜明け前: 12.5V
+        else if (hh < 12) bat = 12.6 + (m - 360) / 360 * 0.6;            // 朝は上昇(12:00で13.2V)
+        else if (m === 12 * 60) bat = 13.2;
+        else if (hh < 17) bat = 13.2 - (m - 720) / 300 * 0.2;
+        else bat = 13.0 - Math.min(0.9, (m - 1020) / 300 * 0.9);
+        if (hh >= 8 && hh < 17) pv = 20;
+        if (litAtDawn && m >= riseMin - 40 && m <= riseMin - 20) pv = 5;  // 夜明け前なのに発電がある
+        rows.push(row(hh, mm, Math.round(bat * 1000) / 1000, pv));
+      }
+      return rows;
+    };
+    const dsum = M.summarizePowerDay(mkDay(false)).cam03;
+    const lsum = M.summarizePowerDay(mkDay(true)).cam03;
+    r.check("s23-r 日次集計は日中の最大電圧と、夜明け前(日の出の30分前)の電圧を持つ。夜明け前に発電があれば夜明け前の電圧は出さない",
+      dsum && dsum.peakV === 13.2 && dsum.dawnV === 12.5 && lsum.peakV === 13.2 && lsum.dawnV === null, [dsum, lsum, riseMin]);
+    r.check("s23-s 三島市の日の出の計算(12/18=6:45〜6:52、6/21=4:20〜4:35 JST)",
+      riseMin >= 6 * 60 + 45 && riseMin <= 6 * 60 + 52, riseMin);
   }
   // 曇りが続いた直後の最初の晴れ間は、深く放電した電池が戻りきれないので「届かなかった」と数えない
   {
