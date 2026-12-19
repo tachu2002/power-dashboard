@@ -503,18 +503,18 @@ export async function run() {
   });
   r.check("p9-b 点数の低い順に並ぶ(同点は まもなく底 を上に)。採点できない2拠点は末尾",
     rk.shown && rk.btn === "ランキングを隠す" && rk.order[0] === "cam03" && rk.order[1] === "cam13" && rk.order[2] === "cam09" && rk.order[3] === "cam11" && rk.order[4] === "cam04" && rk.order.length === 7 && rk.order[5] === "cam41" && rk.order[6] === "cam42", rk.order);
-  // 拠点カードの並びが劣化ランキングと同じ(順位あり → 順位なし・常時電源は河川順で後ろ)
+  // 拠点カードの並びがバッテリーの持ちの少ない順(健全性の一覧と同じ順。継続可・未算出・常時電源は河川順で後ろ)
   const cardOrder = await pageRK.evaluate(() => {
     const d = window.__dashboardDebug;
     const nameToId = {}; d.POWER_SITES.forEach((s) => { nameToId[s.name] = s.id; });
     const cards = Array.from(document.querySelectorAll("#sitesGrid > .card")).map((c) => nameToId[c.querySelector(".site-link").textContent]);
-    const res = d.degradeRows();
-    const ranked = res.scored.concat(res.fresh, res.pending).map((x) => x.id);
-    return { cards, ranked };
+    const ranked = d.healthTableRows().map((x) => x.id);
+    const hours = d.healthTableRows().map((x) => x.sustain ? 1e8 : (x.hours === null ? 1e9 : x.hours));
+    return { cards, ranked, sorted: hours.every((h, i) => i === 0 || hours[i - 1] <= h) };
   });
-  r.check("p9-n 拠点カードの並びは劣化ランキングと同じ順(点数の低い順 → 順位なし → 残りは河川順)",
+  r.check("p9-n 拠点カードの並びはバッテリーの持ちの少ない順(持ち時間の昇順 → 残りは河川順)。劣化ランキングの順ではない",
     JSON.stringify(cardOrder.cards.slice(0, cardOrder.ranked.length)) === JSON.stringify(cardOrder.ranked)
-    && cardOrder.cards.length === 23 && cardOrder.cards.slice(0, 5).join() === "cam03,cam13,cam09,cam11,cam04", cardOrder);
+    && cardOrder.sorted && cardOrder.cards.length === 23 && cardOrder.ranked.length >= 5, cardOrder);
   r.check("p9-c 順位は同点を同じ順位にする(1,2,3,4,4,順位なし2拠点)", rk.ranks.join() === "1,2,3,4,4,—,—", rk.ranks);
   r.check("p9-d 点数は「8.2/10.0」の形で出す", rk.scores[0] === "2.1/10.0" && rk.scores[1] === "3.0/10.0" && rk.scores[3] === "8.2/10.0" && rk.scores[4] === "8.2/10.0", rk.scores);
   r.check("p9-e 区分は要交換/論外/論外/まもなく底/良好。論外の行は強調する",
