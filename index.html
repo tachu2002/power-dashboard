@@ -2401,17 +2401,17 @@
 
   var healthScatter = null;
   var healthRenderCount = 0;          // 並べ直した回数(テストで「新しい実測で並べ直したか」を見る)
-  /* 拠点カードの並びを「劣化ランキング」と同じ順にする(上ほど劣化が進んでいる=点数が低い)。
-   * 点数のある拠点は順位順、順位なし(測定中・交換直後)と常時電源は、その後ろへ河川順(元の並び)で並べる。
-   * ランキングがまだ出せない間(電池の記録が届く前)は河川順のまま。並びが変わるときだけDOMを動かす。 */
+  /* 拠点カードの並びを「バッテリーの持ちが少ない順」にする(健全性の一覧・持ち比較と同じ、healthTableRowsの順)。
+   * 停止中(持ち0)が先頭、次に持ち時間の短い順。継続可・持ち時間が出せない拠点と常時電源は、その後ろへ河川順(元の並び)で並べる。
+   * 電池の記録が届く前は河川順のまま。並びが変わるときだけDOMを動かす。 */
   var powerCardOrderKey = "";
   function reorderPowerCards() {
-    var res;
     if (!sitesGrid || !POWER_SITES_DISPLAY_ORDER) return;
-    try { res = degradeRows(); } catch (err) { return; }
+    var rows;
+    try { rows = healthTableRows(); } catch (err) { return; }
+    if (!rows.length) return;
     var seen = {}, ids = [];
-    res.scored.concat(res.fresh, res.pending).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = true; ids.push(r.id); } });
-    if (!res.scored.length) return;
+    rows.forEach(function (r) { if (!seen[r.id]) { seen[r.id] = true; ids.push(r.id); } });
     POWER_SITES_DISPLAY_ORDER.forEach(function (site) { if (!seen[site.id]) { seen[site.id] = true; ids.push(site.id); } });
     var key = ids.join(",");
     if (key === powerCardOrderKey) return;
