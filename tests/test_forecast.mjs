@@ -1217,6 +1217,31 @@ export async function run() {
   r.check("f12-d ふだんどおり動いていれば停止とはしない", stopCheck.normal === null, stopCheck.normal);
   r.check("f12-e 消費の一時的な落ち込み(20分未満)は停止にしない", stopCheck.blip === null, stopCheck.blip);
 
+  /* f12-g: 今の状態を優先する。朝に下限へ達した記録があっても、機器の計測時刻が進み電圧が下限より上なら電池切れにしない */
+  const recov = await page3.evaluate(() => {
+    const d = window.__dashboardDebug;
+    const MIN = 60000, now = Date.now(), VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
+    const s = d.siteStates.cam11, keep = s.points.slice();
+    const jst = (minAgo) => { const t = new Date(now - minAgo * MIN + 9 * 3600000), z = (n) => String(n).padStart(2, "0");
+      return t.getUTCFullYear() + "-" + z(t.getUTCMonth() + 1) + "-" + z(t.getUTCDate()) + " " + z(t.getUTCHours()) + ":" + z(t.getUTCMinutes()) + ":" + z(t.getUTCSeconds()); };
+    const rp = (minAgo, bat) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: 0, bat, loadW: null, via: VIA });
+    const out = {};
+    try {
+      const base = [rp(600, 11.80), rp(590, 11.52), rp(580, 11.52), rp(500, 11.9), rp(400, 12.2), rp(300, 12.05), rp(200, 12.05)];
+      s.points = base.slice();
+      out.relayOnly = (d.currentEmpty("cam11") || {}).at ? "empty" : null;
+      s.points = base.concat([{ fetchedAt: new Date(now - 3 * MIN), pv: null, bat: 12.045, loadW: null, via: "直接", measureTime: jst(4) }]);
+      out.withAlive = d.currentEmpty("cam11");
+      s.points = base.concat([{ fetchedAt: new Date(now - 3 * MIN), pv: null, bat: 11.53, loadW: null, via: "直接", measureTime: jst(4) }]);
+      out.stillAtFloor = (d.currentEmpty("cam11") || {}).at ? "empty" : null;
+    } finally { s.points = keep; }
+    return out;
+  });
+  r.check("f12-g1 計測時刻が進んでいて電圧が下限より上なら、朝に下限へ達した記録があっても電池切れにしない",
+    recov.withAlive === null, recov);
+  r.check("f12-g2 今の状態の証拠が無ければ従来どおり(電圧が戻りきらない間は電池切れのまま)", recov.relayOnly === "empty", recov);
+  r.check("f12-g3 いまも下限付近なら、計測時刻が進んでいても電池切れ", recov.stillAtFloor === "empty", recov);
+
   /* ====== f13: 予測の電圧は、日の出で上向き・日の入りで下向きになる ======
      残量→電圧の換算(休止電圧)だけで描いていたため、日中も予測の電圧が下がり続けていた
      (本番 9/30 7:19 の各拠点: 朝日が昇っているのに、12時間先まで右下がり)。
