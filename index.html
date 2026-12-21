@@ -3947,9 +3947,21 @@
     if (!site.hasPower || !s.powerCardEl) return;
     if (!s.points.length) return;
     var lastPv = lastPointWith(s.points, "pv");
+    // 最新の発電の記録が「取得不可」(発電センサーが読めない・機器の更新が止まっている)なら、0Wではなく「—」を出す
+    var pvNaNewer = null;
+    for (var pi = s.points.length - 1; pi >= 0; pi--) {
+      var pp = s.points[pi];
+      if (lastPv && pp === lastPv) break;
+      if (pp.pvNA) { pvNaNewer = pp; break; }
+    }
     var lastBat = lastPlausibleBat(site.id, s.points);
-    if (!lastPv && !lastBat) return;
-    if (lastPv) {
+    if (!lastPv && !lastBat && !pvNaNewer) return;
+    if (pvNaNewer) {
+      s.pvValueEl.innerHTML = '—<span class="unit">W</span>';
+      s.pvValueEl.title = "発電が取得できません(発電センサーの値が無い、または機器の更新が止まっています)";
+      setStatDelta(s.pvDeltaEl, 0, "W");
+    } else if (lastPv) {
+      s.pvValueEl.title = "";
       s.pvValueEl.innerHTML = lastPv.pv.toFixed(2) + '<span class="unit">W</span>';
       var prevPv = prevChangedPointWith(s.points, "pv", lastPv);
       if (prevPv) setStatDelta(s.pvDeltaEl, lastPv.pv - prevPv.pv, "W");
@@ -5922,12 +5934,19 @@
       var pvW = parseFloat(cols[idx["pv_w"]]);
       var batMv = parseFloat(cols[idx["bat_mv"]]);
       var pvMv = parseFloat(cols[idx["pv_mv"]]);
+      var pvMa = parseFloat(cols[idx["pv_ma"]]);
+      var ageSec = parseFloat(cols[idx["age_s"]]);
+      /* 発電が「取得不可」の行: 中継サーバーは発電センサーが読めない拠点を pv_mv=-1・pv_ma=-1 と出し、
+         発電(W)は0.0にする(梅名樋管2号)。機器の更新が60分以上止まっている拠点(こも池)も、発電は止まる前の
+         値のまま。どちらも「発電0W」ではなく「取得不可」なので、0として扱わない。 */
+      var pvNA = (isFinite(pvMv) && pvMv < 0) || (isFinite(pvMa) && pvMa < 0) || (isFinite(ageSec) && ageSec * 1000 >= STOP_NODATA_MS);
       var loadW = parseFloat(cols[idx["load_w"]]);
       if (!isFinite(pvW) && !isFinite(batMv)) continue;
       out.push({
         siteId: siteId, fetchedAt: ts,
-        pv: isFinite(pvW) ? pvW : null,          // 発電(PV) = 電力[W](同サイトの表示に合わせる)
-        pvVoltage: isFinite(pvMv) ? pvMv / 1000 : null,
+        pv: (isFinite(pvW) && !pvNA) ? pvW : null,          // 発電(PV) = 電力[W](同サイトの表示に合わせる)
+        pvNA: pvNA,
+        pvVoltage: (isFinite(pvMv) && pvMv >= 0) ? pvMv / 1000 : null,
         bat: isFinite(batMv) ? batMv / 1000 : null,
         loadW: isFinite(loadW) ? loadW : null,
         status: (cols[idx["status"]] || "").trim(),
@@ -5955,13 +5974,14 @@
         var existing = byTime[key];
         if (existing) {
           if (typeof r.pv === "number") existing.pv = r.pv;
+          if (r.pvNA) { existing.pv = null; existing.pvNA = true; }
           if (typeof r.bat === "number") existing.bat = r.bat;
           if (typeof r.pvVoltage === "number") existing.pvVoltage = r.pvVoltage;
           if (typeof r.loadW === "number") existing.loadW = r.loadW;
           if (typeof r.ageS === "number") existing.ageS = r.ageS;
         } else {
           byTime[key] = {
-            fetchedAt: r.fetchedAt, measureTime: null, pv: r.pv, bat: r.bat,
+            fetchedAt: r.fetchedAt, measureTime: null, pv: r.pv, pvNA: !!r.pvNA, bat: r.bat,
             pvVoltage: r.pvVoltage, loadW: r.loadW, waterLevelM: null, via: r.via, ageS: r.ageS
           };
         }
@@ -5974,11 +5994,11 @@
          だと、同じ点から取る方式では発電が空のままになり、カードに発電が出なかった。 */
       var lastPv = null, lastBat = null;
       for (var i = merged.length - 1; i >= 0 && (lastPv === null || lastBat === null); i--) {
-        if (lastPv === null && typeof merged[i].pv === "number") lastPv = merged[i];
+        if (lastPv === null && (typeof merged[i].pv === "number" || merged[i].pvNA)) lastPv = merged[i];
         if (lastBat === null && typeof merged[i].bat === "number") lastBat = merged[i];
       }
       var d = siteData[siteId];
-      if (lastPv) d.pv = lastPv.pv;
+      if (lastPv) d.pv = typeof lastPv.pv === "number" ? lastPv.pv : null;
       if (lastBat) d.bat = lastBat.bat;
       touched.push(s.site);
     });
