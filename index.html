@@ -5970,15 +5970,16 @@
       merged.sort(function (a, b) { return a.fetchedAt - b.fetchedAt; });
       if (merged.length > MAX_STORED_POINTS) merged = merged.slice(merged.length - MAX_STORED_POINTS);
       s.points = merged;
-      var latest = null;
-      for (var i = merged.length - 1; i >= 0; i--) {
-        if (typeof merged[i].pv === "number" || typeof merged[i].bat === "number") { latest = merged[i]; break; }
+      /* 発電(PV)と電圧(BAT)は、それぞれ「最後に値を持つ点」から取る。最新の点が機器から直接取った行(発電なし)
+         だと、同じ点から取る方式では発電が空のままになり、カードに発電が出なかった。 */
+      var lastPv = null, lastBat = null;
+      for (var i = merged.length - 1; i >= 0 && (lastPv === null || lastBat === null); i--) {
+        if (lastPv === null && typeof merged[i].pv === "number") lastPv = merged[i];
+        if (lastBat === null && typeof merged[i].bat === "number") lastBat = merged[i];
       }
-      if (latest) {
-        var d = siteData[siteId];
-        if (typeof latest.pv === "number") d.pv = latest.pv;
-        if (typeof latest.bat === "number") d.bat = latest.bat;
-      }
+      var d = siteData[siteId];
+      if (lastPv) d.pv = lastPv.pv;
+      if (lastBat) d.bat = lastBat.bat;
       touched.push(s.site);
     });
     touched.forEach(function (site) { refreshPowerCard(site); refreshDetailIfActive(site); });
