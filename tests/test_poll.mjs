@@ -970,7 +970,7 @@ export async function run() {
       && D("a").parts.every((q) => q.key === "drop"), D("a").parts.map((q) => q.key));
     r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/桜川/幸原山橋/中島樋管3号10.5V・中村橋は既定11.5V)",
       M.batteryFloorVoltage("cam11") === 11.5 && M.batteryFloorVoltage("cam03") === 9.5
-      && ["cam14", "cam09", "cam43", "cam42", "cam55", "cam54"].every((id) => M.batteryFloorVoltage(id) === 10.5) && M.batteryFloorVoltage("cam52") === 11.5, M.BATTERY_FLOOR_OVERRIDE_V);
+      && ["cam14", "cam09", "cam43", "cam52", "cam42", "cam55", "cam54"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
     r.check("s23-p 天気で全拠点が一緒に上下しても倍率は変わらない(曇りの日0.3V・晴れの日0.8Vでも、同じ拠点は同じ倍率)",
       D("fast").drop.days.length === 5 && D("fast").drop.days.every((x) => x.ratio === 1.6) && D("fast").drop.days.some((x) => x.fleetV < 0.5) === false, D("fast").drop);
   }

@@ -49,7 +49,7 @@ export async function run() {
       def: { v115: f("cam02", 11.5), v121: f("cam02", 12.1), v127: f("cam02", 12.7), v135: f("cam02", 13.5), v110: f("cam02", 11.0) },
       kitazawa: { v95: f("cam03", 9.5), v111: f("cam03", 11.1), v127: f("cam03", 12.7) },
       taro: { v105: f("cam14", 10.5), v116: f("cam14", 11.6), v127: f("cam14", 12.7) },
-      umena: f("cam09", 10.5), shibahashi: f("cam43", 10.5), nakamura: f("cam52", 11.5), nakamura116: f("cam52", 12.1), sakura: f("cam42", 10.5), sakura116: f("cam42", 11.6), koubara: f("cam55", 10.5), koubara116: f("cam55", 11.6), nakajima: f("cam54", 10.5), nakajima116: f("cam54", 11.6),
+      umena: f("cam09", 10.5), shibahashi: f("cam43", 10.5), nakamura: f("cam52", 10.5), nakamura116: f("cam52", 11.6), sakura: f("cam42", 10.5), sakura116: f("cam42", 11.6), koubara: f("cam55", 10.5), koubara116: f("cam55", 11.6), nakajima: f("cam54", 10.5), nakajima116: f("cam54", 11.6),
       nulls: [f("cam02", null), f("cam02", undefined), f("cam02", NaN), f("cam02", "12.0")],
       emptyOf: [d.batteryEmptyVoltageFor("cam02"), d.batteryEmptyVoltageFor("cam03"), d.batteryEmptyVoltageFor("cam41")]
     };
@@ -66,13 +66,13 @@ export async function run() {
   r.check("c2-i 多呂樋管 10.5V=0% / 11.6V=50% / 12.7V=100%",
     bat.taro.v105 === 0 && bat.taro.v116 === 50 && bat.taro.v127 === 100, bat.taro);
   r.check("c2-j 梅名樋管2号・芝橋の下限も10.5V", bat.umena === 0 && bat.shibahashi === 0, [bat.umena, bat.shibahashi]);
-  // 2026-12-15 利用者の指定: 中村橋(cam52)の下限は既定の11.5V(10.5Vの上書きは廃止)
-  r.check("c2-j2 中村橋の下限は既定の11.5V(11.5V=0% / 12.1V=50%)", bat.nakamura === 0 && bat.nakamura116 === 50 && !("cam52" in bat.override), [bat.nakamura, bat.nakamura116]);
+  // 2026-12-22 利用者の指定: 中村橋(cam52)の下限は10.5V
+  r.check("c2-j2 中村橋の下限は10.5V(10.5V=0% / 11.6V=50%)", bat.nakamura === 0 && bat.nakamura116 === 50 && bat.override.cam52 === 10.5, [bat.nakamura, bat.nakamura116]);
   r.check("c2-j3 桜川(cam42)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.sakura === 0 && bat.sakura116 === 50, [bat.sakura, bat.sakura116]);
   r.check("c2-j4 幸原山橋(cam55)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.koubara === 0 && bat.koubara116 === 50, [bat.koubara, bat.koubara116]);
   r.check("c2-k 数値以外はnull", bat.nulls.every((v) => v === null), bat.nulls);
   r.check("c2-j5 中島樋管3号(cam54)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.nakajima === 0 && bat.nakajima116 === 50, [bat.nakajima, bat.nakajima116]);
-  r.check("c2-l 下限の上書き表が7拠点(北沢・多呂・梅名2号・芝橋・桜川・幸原山橋・中島樋管3号)", Object.keys(bat.override).length === 7, bat.override);
+  r.check("c2-l 下限の上書き表が8拠点(北沢・多呂・梅名2号・芝橋・中村橋・桜川・幸原山橋・中島樋管3号)", Object.keys(bat.override).length === 8, bat.override);
   r.check("c2-m Phase Q追加拠点(こも池)の下限は既定の11.5V", bat.emptyOf[2] === 11.5, bat.emptyOf);
 
   const mono = await page.evaluate(() => {
