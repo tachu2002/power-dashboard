@@ -6567,7 +6567,7 @@
       if (!p || !p.measureTime || !p.fetchedAt) return;
       var f = p.fetchedAt.getTime();
       if (now - f >= STOP_NODATA_MS || f < bestAt) return;
-      var m = /^(\d{4})\/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
+      var m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
       if (!m) return;
       var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
       bestAt = f;
@@ -6583,9 +6583,6 @@
     if (!list.length) return null;
     var last = list[list.length - 1];
     var life = deviceClockState(s.points);
-    if (life === "stale" && !(Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS)) {
-      return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
-    }
     if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive") {
       return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
     }
