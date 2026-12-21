@@ -214,6 +214,20 @@ export async function run() {
     const rows = d.parsePowerCsvRows(body, false);
     return { lines: body.split("\n").length, rows: rows.map((x) => [x.siteId, x.pv, x.ageS]) };
   });
+  // 最新の点が機器から直接取った行(発電なし)でも、カードの発電は「最後に発電を持つ点」から出す
+  const pvKeep = await page.evaluate(() => {
+    const d = window.__dashboardDebug, s = d.siteStates.cam01, sd = d.siteData.cam01;
+    const keep = s.points.slice(), savedPv = sd.pv, savedBat = sd.bat;
+    try {
+      const now = Date.now();
+      s.points = [{ fetchedAt: new Date(now - 20 * 60000), pv: 3.5, bat: 12.1, via: "mini.lhlab-vps.net" },
+        { fetchedAt: new Date(now - 5 * 60000), pv: null, bat: 12.0, via: "直接", measureTime: null }];
+      sd.pv = null;
+      d.mergePowerHistory([{ siteId: "cam01", fetchedAt: new Date(now - 20 * 60000), pv: 3.5, bat: 12.1, pvVoltage: null, loadW: null, via: "mini.lhlab-vps.net" }]);
+      return { pv: sd.pv, bat: sd.bat };
+    } finally { s.points = keep; sd.pv = savedPv; sd.bat = savedBat; }
+  });
+  r.check("c3-q3 最新の点に発電が無くても、発電(PV)は最後に発電を持つ点の値を出す", pvKeep.pv === 3.5 && pvKeep.bat === 12.0, pvKeep);
   r.check("c3-q2 改行が空白に潰れたプロキシ応答でも、行ごとに読めて発電(PV)と経過秒が取れる",
     flat.lines === 3 && flat.rows.length === 2 && flat.rows[0][1] === 3.5 && flat.rows[0][2] === 102 && flat.rows[1][2] === 7200, flat);
   r.check("c3-q プロキシ応答からCSV本体を取り出せる", jina.ok && jina.ok.startsWith("timestamp,"), jina.ok);
