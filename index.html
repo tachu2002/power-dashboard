@@ -5931,6 +5931,7 @@
         bat: isFinite(batMv) ? batMv / 1000 : null,
         loadW: isFinite(loadW) ? loadW : null,
         status: (cols[idx["status"]] || "").trim(),
+        ageS: isFinite(parseFloat(cols[idx["age_s"]])) ? parseFloat(cols[idx["age_s"]]) : null,   // 機器の最終更新からの経過秒
         via: "mini.lhlab-vps.net"
       });
     }
@@ -5957,10 +5958,11 @@
           if (typeof r.bat === "number") existing.bat = r.bat;
           if (typeof r.pvVoltage === "number") existing.pvVoltage = r.pvVoltage;
           if (typeof r.loadW === "number") existing.loadW = r.loadW;
+          if (typeof r.ageS === "number") existing.ageS = r.ageS;
         } else {
           byTime[key] = {
             fetchedAt: r.fetchedAt, measureTime: null, pv: r.pv, bat: r.bat,
-            pvVoltage: r.pvVoltage, loadW: r.loadW, waterLevelM: null, via: r.via
+            pvVoltage: r.pvVoltage, loadW: r.loadW, waterLevelM: null, via: r.via, ageS: r.ageS
           };
         }
       });
@@ -6028,7 +6030,9 @@
     if (!text) return null;
     var at = text.indexOf("timestamp,id,name");
     if (at < 0) return null;
-    return text.slice(at);
+    /* r.jina.ai は改行を空白に潰して1行で返すことがある(2026-12 に確認)。行の頭は必ず
+       「2026-12-22T00:02:08+09:00,」の形の時刻なので、その直前の空白を改行に戻す。 */
+    return text.slice(at).replace(/ +(?=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z),)/g, "\n");
   }
   function pollPowerSource(opts) {
     var wantTail = !!(opts && opts.tail);
@@ -6566,31 +6570,37 @@
      "alive" … 直近60分以内に取得した行で、機器の計測時刻が取得時刻から60分未満の遅れ
      "stale" … 直近60分以内に取得した行はあるが、機器の計測時刻が60分以上古い(機器が止まっている)
      null   … 判断材料なし(中継サーバーの値だけで判定) */
+  /* その行の時点で、機器の最終更新が何ms前だったか。機器自身の計測時刻(直接取得の行)か、
+     中継サーバーのCSVの age_s(機器の最終更新からの経過秒)のどちらかで分かる。どちらも無ければ null。 */
+  function pointDeviceLagMs(p) {
+    if (!p || !p.fetchedAt) return null;
+    if (p.measureTime) {
+      var m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
+      if (m) return p.fetchedAt.getTime() - (Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS);
+    }
+    if (typeof p.ageS === "number" && p.ageS >= 0) return p.ageS * 1000;
+    return null;
+  }
   function latestAlivePoint(points) {
     var now = Date.now(), best = null;
     (points || []).forEach(function (p) {
-      if (!p || !p.measureTime || !p.fetchedAt || typeof p.bat !== "number") return;
-      var f = p.fetchedAt.getTime();
-      if (now - f >= STOP_NODATA_MS) return;
-      var m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
-      if (!m) return;
-      var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
-      if (f - dev >= STOP_NODATA_MS) return;
-      if (!best || f > best.fetchedAt.getTime()) best = p;
+      if (!p || typeof p.bat !== "number") return;
+      var lag = pointDeviceLagMs(p);
+      if (lag === null || now - p.fetchedAt.getTime() >= STOP_NODATA_MS || lag >= STOP_NODATA_MS) return;
+      if (!best || p.fetchedAt.getTime() > best.fetchedAt.getTime()) best = p;
     });
     return best;
   }
   function deviceClockState(points) {
     var now = Date.now(), res = null, bestAt = 0;
     (points || []).forEach(function (p) {
-      if (!p || !p.measureTime || !p.fetchedAt) return;
+      if (!p || !p.fetchedAt) return;
       var f = p.fetchedAt.getTime();
       if (now - f >= STOP_NODATA_MS || f < bestAt) return;
-      var m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
-      if (!m) return;
-      var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
+      var lag = pointDeviceLagMs(p);
+      if (lag === null) return;
       bestAt = f;
-      res = (f - dev) >= STOP_NODATA_MS ? "stale" : "alive";
+      res = lag >= STOP_NODATA_MS ? "stale" : "alive";
     });
     return res;
   }
