@@ -6521,6 +6521,11 @@
     var first = hitIdx;                                   // 下限に張り付いていた区間の始まり
     while (first - 1 >= 0 && list[first - 1].bat <= floor + EMPTY_MARGIN_V) first--;
     var hit = list[first], last = list[list.length - 1];
+    /* 今の状態を優先する: 機器の計測時刻が進んでいて(動いている)、最新の電圧が下限より上なら、
+       24時間以内に下限へ達した記録が残っていても、いまは電池切れではない(祇園大橋: 朝に11.548Vまで
+       下がったが、いまは12.04Vで機器も動いているのに「停止中」のままだった)。 */
+    var lp = latestAlivePoint(s.points);
+    if (lp && typeof lp.bat === "number" && lp.bat > floor + EMPTY_MARGIN_V && lp.fetchedAt.getTime() > hit.fetchedAt.getTime()) return null;
     var loadRef = null;                                   // 下限に達したときに動いていた負荷
     for (var k = first; k >= 0; k--) { if (typeof list[k].loadW === "number") { loadRef = list[k].loadW; break; } }
     if (last.bat > floor + EMPTY_MARGIN_V) {
@@ -6561,6 +6566,20 @@
      "alive" … 直近60分以内に取得した行で、機器の計測時刻が取得時刻から60分未満の遅れ
      "stale" … 直近60分以内に取得した行はあるが、機器の計測時刻が60分以上古い(機器が止まっている)
      null   … 判断材料なし(中継サーバーの値だけで判定) */
+  function latestAlivePoint(points) {
+    var now = Date.now(), best = null;
+    (points || []).forEach(function (p) {
+      if (!p || !p.measureTime || !p.fetchedAt || typeof p.bat !== "number") return;
+      var f = p.fetchedAt.getTime();
+      if (now - f >= STOP_NODATA_MS) return;
+      var m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
+      if (!m) return;
+      var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
+      if (f - dev >= STOP_NODATA_MS) return;
+      if (!best || f > best.fetchedAt.getTime()) best = p;
+    });
+    return best;
+  }
   function deviceClockState(points) {
     var now = Date.now(), res = null, bestAt = 0;
     (points || []).forEach(function (p) {
