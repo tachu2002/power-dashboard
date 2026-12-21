@@ -312,7 +312,10 @@ function parsePowerCsv(text) {
     if (!siteId) continue;
     const ts = new Date((cols[idx["timestamp"]] || "").trim());
     if (!isFinite(ts.getTime())) continue;
-    const pvW = parseFloat(cols[idx["pv_w"]]);
+    const pvMvRaw = parseFloat(cols[idx["pv_mv"]]), pvMaRaw = parseFloat(cols[idx["pv_ma"]]);
+    // 発電センサーが読めない拠点(梅名樋管2号)は pv_mv=-1・pv_ma=-1・pv_w=0.0 と出る。0Wではなく「無し」として扱う。
+    const pvMissing = (isFinite(pvMvRaw) && pvMvRaw < 0) || (isFinite(pvMaRaw) && pvMaRaw < 0);
+    const pvW = pvMissing ? NaN : parseFloat(cols[idx["pv_w"]]);
     const batMv = parseFloat(cols[idx["bat_mv"]]);
     const loadW = parseFloat(cols[idx["load_w"]]);
     const chgMa = parseFloat(cols[idx["bat_charge_ma"]]);
