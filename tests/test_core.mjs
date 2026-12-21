@@ -228,6 +228,16 @@ export async function run() {
     } finally { s.points = keep; sd.pv = savedPv; sd.bat = savedBat; }
   });
   r.check("c3-q3 最新の点に発電が無くても、発電(PV)は最後に発電を持つ点の値を出す", pvKeep.pv === 3.5 && pvKeep.bat === 12.0, pvKeep);
+  // 発電センサーが読めない(pv_mv=-1)・機器の更新が60分以上止まっている行は、発電0Wではなく「取得不可」
+  const na = await page.evaluate(() => {
+    const d = window.__dashboardDebug;
+    const head = "timestamp,id,name,source,status,detail,age_s,pv_mv,pv_ma,pv_w,bat_mv,bat_charge_ma,bat_discharge_ma,bat_net_ma,ld1_ma,ld2_ma,ld3_ma,load_w,gen_wh_today,load_wh_today";
+    const row = (name, age, mv, ma, w) => "2026-12-22T08:29:24+09:00,1," + name + ",solar,ok,正常," + age + "," + mv + "," + ma + "," + w + ",12163,5,1120,-1115,157,1,938,13.125,0.0,0.0";
+    const rows = d.parsePowerCsvRows([head, row("梅名樋管２号", 523, -1, -1, "0.0"), row("こも池", 23947, 1158, 1, "0.001"), row("祇園大橋", 540, 17199, 1202, "20.673")].join("\n"), false);
+    return rows.map((x) => [x.siteId, x.pv, x.pvNA]);
+  });
+  r.check("c3-q4 発電センサーが読めない行・機器の更新が止まった行は発電を0にせず「取得不可」にする",
+    na.length === 3 && na[0][1] === null && na[0][2] === true && na[1][1] === null && na[1][2] === true && na[2][1] === 20.673 && na[2][2] === false, na);
   r.check("c3-q2 改行が空白に潰れたプロキシ応答でも、行ごとに読めて発電(PV)と経過秒が取れる",
     flat.lines === 3 && flat.rows.length === 2 && flat.rows[0][1] === 3.5 && flat.rows[0][2] === 102 && flat.rows[1][2] === 7200, flat);
   r.check("c3-q プロキシ応答からCSV本体を取り出せる", jina.ok && jina.ok.startsWith("timestamp,"), jina.ok);
