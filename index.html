@@ -6571,9 +6571,24 @@
       if (!m) return;
       var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
       bestAt = f;
-      res = (f - dev) < STOP_NODATA_MS ? "alive" : "stale";
+      res = (f - dev) >= STOP_NODATA_MS ? "stale" : "alive";
     });
     return res;
+  }
+  /* 中継サーバーへ書き込む側(GitHub Actions)が止まると、全拠点の最新点が一斉に古くなる。
+     これは機器の停止ではないので、過半数の拠点が同時に古いときは、機器自身の計測時刻が
+     遅れていると確かめられた拠点だけを「データ停止」にする。 */
+  function relayFleetStalled() {
+    var total = 0, old = 0, now = Date.now();
+    Object.keys(siteStates).forEach(function (id) {
+      var l = relayListSince(siteStates[id].points, now - 24 * HOUR_MS);
+      if (!l.length) return;
+      total++;
+      var raw = (siteStates[id].points || []).filter(function (p) { return typeof p.bat === "number" && String(p.via || "").indexOf(SWAP_SOURCE_VIA) >= 0; });
+      var newest = raw.reduce(function (m, p) { return Math.max(m, p.fetchedAt.getTime()); }, 0);
+      if (now - newest >= STOP_NODATA_MS) old++;
+    });
+    return total >= 4 && old * 2 > total;
   }
   function currentStop(siteId) {
     var s = siteStates[siteId];
@@ -6583,7 +6598,7 @@
     if (!list.length) return null;
     var last = list[list.length - 1];
     var life = deviceClockState(s.points);
-    if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive") {
+    if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive" && (life === "stale" || !relayFleetStalled())) {
       return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
     }
     var em = currentEmpty(siteId);
