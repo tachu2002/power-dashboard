@@ -204,6 +204,18 @@ export async function run() {
       none: d.extractCsvFromJinaProxyText("Markdown Content:\nエラーページです")
     };
   });
+  // r.jina.ai が改行を空白に潰して返しても、行に戻せる(2026-12 に本番で発生し、発電(PV)が出なくなった)
+  const flat = await page.evaluate(() => {
+    const d = window.__dashboardDebug;
+    const head = "timestamp,id,name,source,status,detail,age_s,pv_mv,pv_ma,pv_w,bat_mv,bat_charge_ma,bat_discharge_ma,bat_net_ma,ld1_ma,ld2_ma,ld3_ma,load_w,gen_wh_today,load_wh_today";
+    const row = (ts, id, name, pvw, age) => ts + "," + id + "," + name + ",solar,ok,正常," + age + ",1069,1," + pvw + ",12036,5,1120,-1115,157,1,938,13.125,0.0,0.0";
+    const flatText = "Title: x\n\nMarkdown Content:\n" + head + " " + row("2026-12-22T00:02:08+09:00", 1, "祇園大橋", "3.5", 102) + " " + row("2026-12-22T00:02:08+09:00", 3, "こも池", "0.001", 7200);
+    const body = d.extractCsvFromJinaProxyText(flatText);
+    const rows = d.parsePowerCsvRows(body, false);
+    return { lines: body.split("\n").length, rows: rows.map((x) => [x.siteId, x.pv, x.ageS]) };
+  });
+  r.check("c3-q2 改行が空白に潰れたプロキシ応答でも、行ごとに読めて発電(PV)と経過秒が取れる",
+    flat.lines === 3 && flat.rows.length === 2 && flat.rows[0][1] === 3.5 && flat.rows[0][2] === 102 && flat.rows[1][2] === 7200, flat);
   r.check("c3-q プロキシ応答からCSV本体を取り出せる", jina.ok && jina.ok.startsWith("timestamp,"), jina.ok);
   r.check("c3-r CSVが含まれない応答はnull", !jina.none, jina.none);
 

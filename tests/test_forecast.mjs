@@ -689,7 +689,7 @@ export async function run() {
   const swapCheck = await page3.evaluate(() => {
       // 元からある点は「別の取得経路」として扱い、差し込んだ中継サーバーの点と混ざらないようにする
       // (実行時刻によって元の点と差し込んだ点が同じ時間帯に重なり、電圧の段差を取り違えるため)
-      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const d = window.__dashboardDebug;
     const realNow = Date.now;
     const HOUR = 3600000, MIN = 60000;
@@ -786,7 +786,7 @@ export async function run() {
     const jNow = new Date(realNow() + 9 * HOUR);
     const fixed = (jNow.getUTCHours() >= 2) ? realNow() : jstMid(realNow()) + 17.5 * HOUR;
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
-    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const pt = (minAgo, bat) => ({ fetchedAt: new Date(fixed - minAgo * MIN), pv: null, bat, loadW: 12, via: VIA });
     const order = () => { d.refreshBatteryOutlook();
       return Array.from(document.querySelectorAll("#healthScatter rect.endurance-bar")).map((b) => b.getAttribute("data-site")); };
@@ -841,7 +841,7 @@ export async function run() {
   const staleCache = await page3.evaluate(() => {
       // 元からある点は「別の取得経路」として扱い、差し込んだ中継サーバーの点と混ざらないようにする
       // (実行時刻によって元の点と差し込んだ点が同じ時間帯に重なり、電圧の段差を取り違えるため)
-      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     // 10分のキャッシュの途中でも、交換が見つかれば計算し直す
     const d = window.__dashboardDebug;
     const realNow = Date.now, HOUR = 3600000, MIN = 60000;
@@ -869,7 +869,7 @@ export async function run() {
   const overnight = await page3.evaluate(() => {
       // 元からある点は「別の取得経路」として扱い、差し込んだ中継サーバーの点と混ざらないようにする
       // (実行時刻によって元の点と差し込んだ点が同じ時間帯に重なり、電圧の段差を取り違えるため)
-      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const d = window.__dashboardDebug;
     const realNow = Date.now, HOUR = 3600000, MIN = 60000;
     const jstMid = (ms) => { const j = new Date(ms + 9 * HOUR);
@@ -924,7 +924,7 @@ export async function run() {
   const nightFix = await page3.evaluate(() => {
       // 元からある点は「別の取得経路」として扱い、差し込んだ中継サーバーの点と混ざらないようにする
       // (実行時刻によって元の点と差し込んだ点が同じ時間帯に重なり、電圧の段差を取り違えるため)
-      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+      const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const d = window.__dashboardDebug;
     const realNow = Date.now, HOUR = 3600000, MIN = 60000;
     const jstMid = (ms) => { const j = new Date(ms + 9 * HOUR);
@@ -983,7 +983,7 @@ export async function run() {
       return Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - 9 * HOUR; };
     const D0 = jstMid(realNow());
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
-    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const run = (id, fixed, pts, mutate) => {
       const s = d.siteStates[id], keep = s.points.slice();
       s.points = asOther(keep).concat(pts).sort((a, b) => a.fetchedAt - b.fetchedAt);
@@ -1027,7 +1027,7 @@ export async function run() {
     const d = window.__dashboardDebug;
     const MIN = 60000, now = Date.now();
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
-    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const s = d.siteStates.cam11, keep = s.points.slice();
     const pt = (minAgo, bat, load) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: 0, bat, loadW: load, via: VIA });
     const cutPts = [pt(60, 10.60, 15.3), pt(55, 10.58, 15.3), pt(50, 10.546, 15.3), pt(45, 10.546, 15.3),
@@ -1070,7 +1070,7 @@ export async function run() {
     const d = window.__dashboardDebug;
     const MIN = 60000, now = Date.now();
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
-    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const pctAt = (id, v) => d.siteSocPct(id, d.socFromVoltage(v));
     const out = {
       floors: { cam14: d.batteryEmptyVoltageFor("cam14"), cam03: d.batteryEmptyVoltageFor("cam03"), cam11: d.batteryEmptyVoltageFor("cam11") },
@@ -1165,7 +1165,7 @@ export async function run() {
     const d = window.__dashboardDebug;
     const MIN = 60000, now = Date.now();
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
-    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ" }));
+    const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
     const s = d.siteStates.cam11, keep = s.points.slice();       // 祇園大橋: 下限11.5V・夜間1.0A(ふだん約12W)
     const pt = (minAgo, bat, load, pv) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: pv || 0, bat, loadW: load, via: VIA });
     const out = {};
