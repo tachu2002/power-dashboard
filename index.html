@@ -6556,6 +6556,25 @@
   var STOP_NODATA_MS = 60 * 60 * 1000;
   var STOP_NOMINAL_V = 12;          // 夜間電流[A] → ふだんの消費[W] の換算
   var STOP_MIN_LOW_MS = 20 * 60 * 1000;   // 消費が落ちたまま、これだけ続いたら停止とみなす
+  /* 機器自身の計測時刻(直接取得の行の measureTime, 日本時間)で生死を見る。電圧が夜間に数mVも動かず
+     中継サーバーの値が「同じ」に見えても、機器の計測時刻が進んでいれば機器は動いている。
+     "alive" … 直近60分以内に取得した行で、機器の計測時刻が取得時刻から60分未満の遅れ
+     "stale" … 直近60分以内に取得した行はあるが、機器の計測時刻が60分以上古い(機器が止まっている)
+     null   … 判断材料なし(中継サーバーの値だけで判定) */
+  function deviceClockState(points) {
+    var now = Date.now(), res = null, bestAt = 0;
+    (points || []).forEach(function (p) {
+      if (!p || !p.measureTime || !p.fetchedAt) return;
+      var f = p.fetchedAt.getTime();
+      if (now - f >= STOP_NODATA_MS || f < bestAt) return;
+      var m = /^(\d{4})\/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(String(p.measureTime));
+      if (!m) return;
+      var dev = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - 9 * HOUR_MS;
+      bestAt = f;
+      res = (f - dev) < STOP_NODATA_MS ? "alive" : "stale";
+    });
+    return res;
+  }
   function currentStop(siteId) {
     var s = siteStates[siteId];
     if (!s) return null;
@@ -6563,7 +6582,11 @@
       .filter(function (p) { return p.bat >= SWAP_MIN_VALID_V; });
     if (!list.length) return null;
     var last = list[list.length - 1];
-    if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS) {
+    var life = deviceClockState(s.points);
+    if (life === "stale" && !(Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS)) {
+      return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
+    }
+    if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive") {
       return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
     }
     var em = currentEmpty(siteId);
