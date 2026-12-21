@@ -1180,6 +1180,15 @@ export async function run() {
       s.points = asOther(keep).concat(frozen);
       out.relayLen = d.relayListSince(s.points, now - 3 * 60 * MIN).length;
       const a = d.currentStop("cam11"); out.nodata = a && a.kind; out.nodataBar = bar();
+      // (a2) 中継サーバーの値は同じでも、機器の計測時刻が進んでいれば動いている(データ停止にしない)
+      const jst = (minAgo) => { const t = new Date(now - minAgo * MIN + 9 * 3600000), z = (n) => String(n).padStart(2, "0");
+        return t.getUTCFullYear() + "/" + z(t.getUTCMonth() + 1) + "/" + z(t.getUTCDate()) + " " + z(t.getUTCHours()) + ":" + z(t.getUTCMinutes()) + ":" + z(t.getUTCSeconds()); };
+      const direct = (minAgo, devAgo) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: null, bat: 12.07, loadW: null, via: "直接", measureTime: jst(devAgo) });
+      s.points = asOther(keep).concat(frozen, [direct(5, 6)]);
+      out.aliveClock = d.currentStop("cam11");
+      // (a3) 直接取得はできているが、機器の計測時刻が3時間前のまま(機器が止まっている)
+      s.points = asOther(keep).concat(frozen, [direct(5, 180)]);
+      const a3 = d.currentStop("cam11"); out.staleClock = a3 && a3.kind;
       // (b) 下限(11.5V)より上で、消費が約1Wに落ちたまま(電池以外の理由の停止)
       s.points = asOther(keep).concat([pt(60, 12.10, 11.8), pt(50, 12.09, 11.6), pt(40, 12.15, 1.1),
         pt(30, 12.16, 1.0), pt(20, 12.16, 1.2), pt(10, 12.17, 1.1), pt(3, 12.17, 1.0)]);
@@ -1199,6 +1208,9 @@ export async function run() {
     stopCheck.relayLen === 4, stopCheck.relayLen);
   r.check("f12-b 機器から60分以上新しい計測が届かなければ「データ停止」と出す",
     stopCheck.nodata === "nodata" && (stopCheck.nodataBar || "").indexOf("データ停止（") === 0, stopCheck);
+  r.check("f12-b2 値が同じでも機器の計測時刻が進んでいれば「データ停止」にしない",
+    !stopCheck.aliveClock || stopCheck.aliveClock.kind !== "nodata", stopCheck.aliveClock);
+  r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
     && stopCheck.stoppedCard.text === "停止中" && stopCheck.stoppedCard.title.indexOf("電池以外の理由") >= 0, stopCheck);
