@@ -1182,12 +1182,12 @@ export async function run() {
       const a = d.currentStop("cam11"); out.nodata = a && a.kind; out.nodataBar = bar();
       // (a2) 中継サーバーの値は同じでも、機器の計測時刻が進んでいれば動いている(データ停止にしない)
       const jst = (minAgo) => { const t = new Date(now - minAgo * MIN + 9 * 3600000), z = (n) => String(n).padStart(2, "0");
-        return t.getUTCFullYear() + "/" + z(t.getUTCMonth() + 1) + "/" + z(t.getUTCDate()) + " " + z(t.getUTCHours()) + ":" + z(t.getUTCMinutes()) + ":" + z(t.getUTCSeconds()); };
+        return t.getUTCFullYear() + "-" + z(t.getUTCMonth() + 1) + "-" + z(t.getUTCDate()) + " " + z(t.getUTCHours()) + ":" + z(t.getUTCMinutes()) + ":" + z(t.getUTCSeconds()); };
       const direct = (minAgo, devAgo) => ({ fetchedAt: new Date(now - minAgo * MIN), pv: null, bat: 12.07, loadW: null, via: "直接", measureTime: jst(devAgo) });
-      s.points = asOther(keep).concat(frozen, [direct(5, 6)]);
+      s.points = frozen.concat([direct(5, 6)]);   // 実データの点(取得が新しいもの)が混ざらないよう試験用の点だけにする
       out.aliveClock = d.currentStop("cam11");
       // (a3) 直接取得はできているが、機器の計測時刻が3時間前のまま(機器が止まっている)
-      s.points = asOther(keep).concat(frozen, [direct(5, 180)]);
+      s.points = frozen.concat([direct(5, 180)]);
       const a3 = d.currentStop("cam11"); out.staleClock = a3 && a3.kind;
       // (b) 下限(11.5V)より上で、消費が約1Wに落ちたまま(電池以外の理由の停止)
       s.points = asOther(keep).concat([pt(60, 12.10, 11.8), pt(50, 12.09, 11.6), pt(40, 12.15, 1.1),
