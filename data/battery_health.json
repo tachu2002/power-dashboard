@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T22:59:03.620Z",
+  "generatedAt": "2026-12-22T00:00:08.770Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -2609,7 +2609,7 @@
         13.385,
         13.394,
         13.399,
-        13.403
+        13.394
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -2919,62 +2919,56 @@
         "2026-12-12",
         "2026-12-13",
         "2026-12-19",
-        "2026-12-20"
+        "2026-12-20",
+        "2026-12-23"
       ],
-      "lastSwapAt": "2026-12-20",
-      "lastSwapTime": "2026-12-18T23:41:23.000Z",
-      "lastSwapVBefore": 12.185,
-      "lastSwapVAfter": 12.598,
+      "lastSwapAt": "2026-12-23",
+      "lastSwapTime": "2026-12-21T23:35:21.000Z",
+      "lastSwapVBefore": 12.163,
+      "lastSwapVAfter": 12.744,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 3,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 95,
       "mvPerAhNow": 11,
-      "mvPerAhPrev": 11.9,
-      "nightNights": 20,
+      "mvPerAhPrev": 11.1,
+      "nightNights": 19,
       "nightGenMaxWh": 145,
       "capKeptFull": false,
       "degrade": {
-        "score": 4.4,
-        "grade": "plan",
-        "gradeLabel": "交換を検討",
+        "score": 6.3,
+        "grade": "watch",
+        "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "drop",
             "label": "前日の最大電圧からの降下",
-            "score": 4.4,
-            "value": 1.15,
-            "estimated": false,
-            "text": "前日の最大電圧からの降下: 前日の最大 12.21Vから 12/22 の夜明け前(日の出の30分前)までに 1.09V 降下(同じ日の全拠点の中央値 0.95V の 1.15倍)。直近1日の倍率の中央値 1.15倍"
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
         "reach": null,
         "floor": {
-          "day": "2026-12-22",
-          "v0": 11.29,
+          "day": null,
+          "v0": 12.744,
           "floorV": 10.5,
-          "vPerH": 0.0265,
-          "hours": 29.8
+          "vPerH": 0.0192,
+          "hours": 117,
+          "estimated": true
         },
         "drop": {
-          "days": [
-            {
-              "day": "2026-12-22",
-              "peakV": 12.212,
-              "dropV": 1.0860000000000003,
-              "fleetV": 0.945,
-              "ratio": 1.15
-            }
-          ],
-          "ratio": 1.15
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -3709,7 +3703,7 @@
         13.5,
         13.504,
         13.504,
-        13.508
+        13.504
       ],
       "swaps": [],
       "lastSwapAt": null,
@@ -3812,7 +3806,7 @@
         13.605,
         13.614,
         13.614,
-        13.627
+        13.614
       ],
       "swaps": [],
       "lastSwapAt": null,
