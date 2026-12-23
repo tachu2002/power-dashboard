@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T07:10:05.356Z",
+  "generatedAt": "2026-12-23T08:10:05.663Z",
   "method": "endurance",
   "reserveSocPct": 20,
   "nightEndHourJst": 4,
@@ -297,17 +297,18 @@
         "2026-11-12",
         "2026-12-08",
         "2026-12-14",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-24"
       ],
-      "lastSwapAt": "2026-12-18",
-      "lastSwapTime": "2026-12-17T04:20:18.000Z",
-      "lastSwapVBefore": 11.781,
-      "lastSwapVAfter": 12.603,
+      "lastSwapAt": "2026-12-24",
+      "lastSwapTime": "2026-12-23T08:04:27.000Z",
+      "lastSwapVBefore": 11.913,
+      "lastSwapVAfter": 12.392,
       "capAfterSwap": false,
       "capStale": true,
       "capPlaceholder": true,
-      "capDaysAfterSwap": 6,
-      "mvSpansSwap": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 95,
       "mvPerAhNow": 13.6,
@@ -316,73 +317,36 @@
       "nightGenMaxWh": 123,
       "capKeptFull": false,
       "degrade": {
-        "score": 6.1,
+        "score": 6.3,
         "grade": "watch",
         "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "drop",
             "label": "前日の最大電圧からの降下",
-            "score": 6.1,
-            "value": 1.01,
-            "estimated": false,
-            "text": "前日の最大電圧からの降下: 前日の最大 12.76Vから 12/23 の夜明け前(日の出の30分前)までに 1.16V 降下(同じ日の全拠点の中央値 1.15V の 1.01倍)。直近4日の倍率の中央値 1.01倍"
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
-        "reach": {
-          "recentDays": 1,
-          "recentMissed": 0,
-          "days": 1,
-          "hit": 1,
-          "rate": 1,
-          "lastDay": "2026-12-19",
-          "lastV": 13.16,
-          "medianV": 13.16
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-23",
-          "v0": 11.749,
+          "day": null,
+          "v0": 12.392,
           "floorV": 11.5,
-          "vPerH": 0.0241,
-          "hours": 10.3
+          "vPerH": 0.0137,
+          "hours": 65,
+          "estimated": true
         },
         "drop": {
-          "days": [
-            {
-              "day": "2026-12-23",
-              "peakV": 12.761,
-              "dropV": 1.1599999999999984,
-              "fleetV": 1.152,
-              "ratio": 1.01
-            },
-            {
-              "day": "2026-12-22",
-              "peakV": 12.427,
-              "dropV": 0.6509999999999998,
-              "fleetV": 0.945,
-              "ratio": 0.69
-            },
-            {
-              "day": "2026-12-21",
-              "peakV": 12.106,
-              "dropV": 0.38700000000000045,
-              "fleetV": 0.369,
-              "ratio": 1.05
-            },
-            {
-              "day": "2026-12-20",
-              "peakV": 13.157,
-              "dropV": 1.1780000000000008,
-              "fleetV": 1.16,
-              "ratio": 1.02
-            }
-          ],
-          "ratio": 1.01
+          "days": [],
+          "ratio": 1
         }
       }
     },
@@ -771,7 +735,7 @@
         "days": 7,
         "tempC": 9,
         "whole": false,
-        "placeholder": false
+        "placeholder": true
       },
       "initialWindow": null,
       "spanDays": 194,
@@ -848,17 +812,18 @@
         "2026-12-04",
         "2026-12-11",
         "2026-12-14",
-        "2026-12-16"
+        "2026-12-16",
+        "2026-12-24"
       ],
-      "lastSwapAt": "2026-12-16",
-      "lastSwapTime": "2026-12-15T03:47:58.000Z",
-      "lastSwapVBefore": 11.776,
-      "lastSwapVAfter": 12.862,
-      "capAfterSwap": true,
-      "capStale": false,
-      "capPlaceholder": false,
-      "capDaysAfterSwap": 8,
-      "mvSpansSwap": true,
+      "lastSwapAt": "2026-12-24",
+      "lastSwapTime": "2026-12-23T07:34:45.000Z",
+      "lastSwapVBefore": 11.557,
+      "lastSwapVAfter": 12.554,
+      "capAfterSwap": false,
+      "capStale": true,
+      "capPlaceholder": true,
+      "capDaysAfterSwap": 0,
+      "mvSpansSwap": false,
       "ratedAh": 50,
       "sohPct": 75,
       "mvPerAhNow": 15.3,
@@ -867,80 +832,36 @@
       "nightGenMaxWh": 161,
       "capKeptFull": false,
       "degrade": {
-        "score": 6.1,
+        "score": 6.3,
         "grade": "watch",
         "gradeLabel": "経過観察",
         "confidence": "低",
         "fresh": true,
-        "estimated": false,
+        "estimated": true,
         "fail13": false,
         "cappedBy": null,
         "parts": [
           {
             "key": "drop",
             "label": "前日の最大電圧からの降下",
-            "score": 6.1,
-            "value": 1.01,
-            "estimated": false,
-            "text": "前日の最大電圧からの降下: 前日の最大 12.34Vから 12/23 の夜明け前(日の出の30分前)までに 1.17V 降下(同じ日の全拠点の中央値 1.15V の 1.01倍)。直近5日の倍率の中央値 1.01倍"
+            "score": 6.3,
+            "value": 1,
+            "estimated": true,
+            "text": "最大電圧からの降下を比べられる日がまだ無いため、全拠点の標準(1.00倍)として仮採点"
           }
         ],
-        "reach": {
-          "recentDays": 1,
-          "recentMissed": 1,
-          "days": 1,
-          "hit": 0,
-          "rate": 0,
-          "lastDay": "2026-12-19",
-          "lastV": 12.79,
-          "medianV": 12.79
-        },
+        "reach": null,
         "floor": {
-          "day": "2026-12-23",
-          "v0": 11.424,
+          "day": null,
+          "v0": 12.554,
           "floorV": 10.5,
-          "vPerH": 0.0447,
-          "hours": 20.7
+          "vPerH": 0.0155,
+          "hours": 132.3,
+          "estimated": true
         },
         "drop": {
-          "days": [
-            {
-              "day": "2026-12-23",
-              "peakV": 12.335,
-              "dropV": 1.165000000000001,
-              "fleetV": 1.152,
-              "ratio": 1.01
-            },
-            {
-              "day": "2026-12-22",
-              "peakV": 11.741,
-              "dropV": 0.7910000000000004,
-              "fleetV": 0.945,
-              "ratio": 0.84
-            },
-            {
-              "day": "2026-12-21",
-              "peakV": 11.768,
-              "dropV": 0.44899999999999984,
-              "fleetV": 0.369,
-              "ratio": 1.22
-            },
-            {
-              "day": "2026-12-20",
-              "peakV": 12.787,
-              "dropV": 1.107000000000001,
-              "fleetV": 1.16,
-              "ratio": 0.95
-            },
-            {
-              "day": "2026-12-19",
-              "peakV": 12.911,
-              "dropV": 1.129999999999999,
-              "fleetV": 1.116,
-              "ratio": 1.01
-            }
-          ],
-          "ratio": 1.01
+          "days": [],
+          "ratio": 1
         }
       }
     },
