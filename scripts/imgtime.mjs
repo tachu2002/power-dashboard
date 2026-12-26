@@ -144,9 +144,12 @@ async function main() {
   const withFreeze = function (id, entry, fetchedAt) {
     const pv = prevSites[id] || {};
     const h = lastHash[id];
-    if (!h) { if (pv.hash) { entry.hash = pv.hash; entry.sameSinceMs = pv.sameSinceMs; } return entry; }
+    // hashSeenMs = その画像を実際に取得して確かめた最後の時刻。取得に失敗した回は更新しない
+    // (失敗した回まで「同じ画像が続いている」と数えると、動いているカメラが画像停止に見えてしまうため)。
+    if (!h) { if (pv.hash) { entry.hash = pv.hash; entry.sameSinceMs = pv.sameSinceMs; entry.hashSeenMs = typeof pv.hashSeenMs === "number" ? pv.hashSeenMs : pv.readAtMs; } return entry; }
     entry.hash = h;
     entry.sameSinceMs = (pv.hash === h && typeof pv.sameSinceMs === "number") ? pv.sameSinceMs : fetchedAt;
+    entry.hashSeenMs = fetchedAt;
     return entry;
   };
   const queue = SITE_IDS.slice();
