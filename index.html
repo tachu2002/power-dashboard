@@ -1000,7 +1000,7 @@
 
         <footer>
           このページを開いている間、起動直後に全拠点のデータを即時取得し、以後は1分間隔で自動的に取得・更新します。CSVダウンロードや履歴ファイルとの連携は「データダウンロード → 電圧データ」で行えます。<br>
-          バッテリー電圧が12.0V以下になった拠点は黄色の枠(注意)、11.5V以下になった拠点は赤色の枠(緊急)で強調表示されます。
+          バッテリー電圧が拠点ごとの下限電圧＋0.5V以下になった拠点は黄色の枠(注意)、下限電圧以下になった拠点は赤色の枠(緊急)で強調表示されます(既定の下限11.5Vでは12.0V・11.5V)。
         </footer>
       </div>
 
@@ -1423,8 +1423,7 @@
   var ALL_SITES = ALL_IDS.map(function (id) { return SITE_CATALOG[id]; }); // 27+19=46拠点(重複なし) - 共有ポーリング対象
 
   var RATED_BAT_VOLTAGE = 12.5;
-  var WARN_BAT_VOLTAGE = 12.0;
-  var CRITICAL_BAT_VOLTAGE = 11.5;
+  var BAT_WARN_ABOVE_FLOOR_V = 0.5;   // 下限電圧+この値以下で注意
 
   /* ---------------------------------------------------------------------
    * バッテリー残量(%)の換算
@@ -3890,12 +3889,14 @@
 
   function updateBatAlertState(site, batVoltage) {
     var s = siteStates[site.id];
-    var isCritical = batVoltage <= CRITICAL_BAT_VOLTAGE;
-    var isWarn = !isCritical && batVoltage <= WARN_BAT_VOLTAGE;
+    // 警告は拠点ごとの下限電圧が基準(緊急=下限以下、注意=下限+0.5V以下)。既定の下限11.5Vでは 11.5V/12.0V。
+    var floorV = batteryEmptyVoltageFor(site.id);
+    var isCritical = batVoltage <= floorV;
+    var isWarn = !isCritical && batVoltage <= floorV + BAT_WARN_ABOVE_FLOOR_V;
     s.powerCardEl.classList.toggle("state-critical", isCritical);
     s.powerCardEl.classList.toggle("state-warn", isWarn);
-    if (isCritical) s.batAlertLineEl.textContent = "⛔ 緊急: バッテリー電圧が" + CRITICAL_BAT_VOLTAGE.toFixed(2) + "V以下(動作停止の恐れ)";
-    else if (isWarn) s.batAlertLineEl.textContent = "⚠ 注意: バッテリー電圧が" + WARN_BAT_VOLTAGE.toFixed(2) + "V以下に低下";
+    if (isCritical) s.batAlertLineEl.textContent = "⛔ 緊急: バッテリー電圧が下限" + floorV.toFixed(2) + "V以下(動作停止の恐れ)";
+    else if (isWarn) s.batAlertLineEl.textContent = "⚠ 注意: バッテリー電圧が下限" + floorV.toFixed(2) + "Vに接近(" + (floorV + BAT_WARN_ABOVE_FLOOR_V).toFixed(2) + "V以下)";
     else s.batAlertLineEl.textContent = "";
   }
 
@@ -8121,7 +8122,7 @@
     TIMELAPSE_WINDOW_MS: TIMELAPSE_WINDOW_MS, getSortedPlaybackFiles: getSortedPlaybackFiles,
     POWER_CSV_BASE_URL: POWER_CSV_BASE_URL, POWER_SOURCE_NAME_TO_ID: POWER_SOURCE_NAME_TO_ID,
     powerCsvUrlFor: powerCsvUrlFor, parsePowerCsvRows: parsePowerCsvRows,
-    relayStatusState: relayStatusState, setRelayStatus: setRelayStatus, relayStatusFromCsv: relayStatusFromCsv, renderRelayStatus: renderRelayStatus,
+    relayStatusState: relayStatusState, setRelayStatus: setRelayStatus, relayStatusFromCsv: relayStatusFromCsv, renderRelayStatus: renderRelayStatus, updateBatAlertState: updateBatAlertState,
     mergePowerHistory: mergePowerHistory, pollPowerSource: pollPowerSource,
     extractCsvFromJinaProxyText: extractCsvFromJinaProxyText,
     getPowerSourceState: function () { return powerSourceState; },
