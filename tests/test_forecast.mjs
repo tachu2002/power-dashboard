@@ -1226,6 +1226,11 @@ export async function run() {
       const after = before && d.batteryOutlook(s52.site);
       out.recalc = !before || !after ? "skip" : [before.measuredV, after.measuredV];
       if (s52) s52.points = keep52;
+      // /power の本日の発電・消費・収支
+      const day = (rec) => { delete d.relayStatusState.cam11; d.setRelayStatus("cam11", Object.assign({ status: "ok", ts: Date.now() }, rec)); d.renderRelayStatus({ id: "cam11" }); return d.siteStates.cam11.relayDailyEl.textContent; };
+      out.daily = [day({ source: "solar", genWh: 4.5, useWh: 26.5 }), day({ source: "solar", genWh: 30, useWh: 20 }), day({ source: "ac", genWh: 0, useWh: 0 }), day({})];
+      out.parsed = d.relayStatusFromCsv("2026-12-27T08:00:00+09:00,1,祇園大橋,solar,alert,電圧低下,10,17000,100,1.0,11900,0,0,0,0,0,0,3.0,4.5,26.5").cam11;
+      delete d.relayStatusState.cam11;
       // 警告帯は拠点ごとの下限が基準
       const line = (id, v) => { d.updateBatAlertState({ id }, v); return d.siteStates[id].batAlertLineEl.textContent; };
       out.alert = [line("cam52", 11.15), line("cam52", 10.9), line("cam52", 10.5), line("cam11", 11.9), line("cam11", 11.5)];
@@ -1248,6 +1253,11 @@ export async function run() {
     stopCheck.alert[2].indexOf("10.50V") >= 0 && stopCheck.alert[3].indexOf("注意") >= 0 && stopCheck.alert[4].indexOf("緊急") >= 0, stopCheck.alert);
   r.check("f12-l 新しい実測が届けば持ち時間を計算し直す",
     stopCheck.recalc !== "skip" && stopCheck.recalc[1] === 12.3, stopCheck.recalc);
+  r.check("f12-m 本日の発電・消費・収支が出る。不足は要充電、商用は対象外、記録が無ければ—",
+    stopCheck.daily[0].indexOf("発4.5／消26.5Wh 収支-22Wh 要充電") >= 0 && stopCheck.daily[1].indexOf("収支+10Wh") >= 0 &&
+    stopCheck.daily[1].indexOf("要充電") < 0 && stopCheck.daily[2].indexOf("商用") >= 0 && stopCheck.daily[3].indexOf("—") >= 0, stopCheck.daily);
+  r.check("f12-n CSVから本日の発電・消費を読む",
+    !!stopCheck.parsed && stopCheck.parsed.genWh === 4.5 && stopCheck.parsed.useWh === 26.5 && stopCheck.parsed.source === "solar", stopCheck.parsed);
   r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
