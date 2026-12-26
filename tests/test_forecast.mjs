@@ -1218,6 +1218,9 @@ export async function run() {
       out.cutAtFloor = !!d.currentEmpty("cam11");
       d.renderRelayStatus({ id: "cam11" });
       out.pill = s.relayStatusEl.textContent;
+      // 警告帯は拠点ごとの下限が基準
+      const line = (id, v) => { d.updateBatAlertState({ id }, v); return d.siteStates[id].batAlertLineEl.textContent; };
+      out.alert = [line("cam52", 11.15), line("cam52", 10.9), line("cam52", 10.5), line("cam11", 11.9), line("cam11", 11.5)];
     } finally { delete d.relayStatusState.cam11; s.points = keep; d.refreshBatteryOutlook(); }
     return out;
   });
@@ -1232,6 +1235,9 @@ export async function run() {
   r.check("f12-i 下限ぎりぎりでも機器が更新され負荷が動いていれば電池切れにしない。負荷が落ちれば電池切れ",
     !stopCheck.runningAtFloor && stopCheck.cutAtFloor === true, stopCheck);
   r.check("f12-j カードに /power の状態と理由が出る", stopCheck.pill.indexOf("危険") >= 0 && stopCheck.pill.indexOf("電圧低下") >= 0, stopCheck.pill);
+  r.check("f12-k 警告帯は拠点ごとの下限が基準(中村橋10.5V・既定11.5V)",
+    stopCheck.alert[0] === "" && stopCheck.alert[1].indexOf("注意") >= 0 && stopCheck.alert[2].indexOf("緊急") >= 0 &&
+    stopCheck.alert[2].indexOf("10.50V") >= 0 && stopCheck.alert[3].indexOf("注意") >= 0 && stopCheck.alert[4].indexOf("緊急") >= 0, stopCheck.alert);
   r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
