@@ -323,9 +323,12 @@ function parsePowerCsv(text) {
     const genWh = parseFloat(cols[idx["gen_wh_today"]]);
     const useWh = parseFloat(cols[idx["load_wh_today"]]);
     if (!isFinite(pvW) && !isFinite(batMv)) continue;
+    const ageSec = parseFloat(cols[idx["age_s"]]);
     out.push({
       siteId: siteId,
       fetchedAt: ts,
+      // 機器の最終更新からの経過秒。止まっている拠点は中継サーバーが同じ値を書き続けるため、これで動作中かを見分ける。
+      ageS: isFinite(ageSec) && ageSec >= 0 ? ageSec : null,
       pv: isFinite(pvW) ? pvW : null,
       bat: isFinite(batMv) ? batMv / 1000 : null,
       // 消費(負荷)の瞬時電力[W]。
@@ -1773,6 +1776,15 @@ async function readJsonSafe(p, fallback) {
   }
 }
 
+// 中継サーバーの行時刻と経過秒(age_s)から、機器の最終更新時刻を "YYYY-MM-DD HH:MM:SS"(日本時間)で返す。
+function deviceTimeFromAge(fetchedAt, ageS) {
+  if (!(fetchedAt instanceof Date) || typeof ageS !== "number" || !isFinite(ageS)) return "";
+  const t = new Date(fetchedAt.getTime() - Math.round(ageS) * 1000 + 9 * 3600000);
+  const z = (n) => String(n).padStart(2, "0");
+  return t.getUTCFullYear() + "-" + z(t.getUTCMonth() + 1) + "-" + z(t.getUTCDate()) + " " +
+    z(t.getUTCHours()) + ":" + z(t.getUTCMinutes()) + ":" + z(t.getUTCSeconds());
+}
+
 function csvEscape(v) {
   const s = v === null || v === undefined ? "" : String(v);
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1932,7 +1944,9 @@ async function main() {
       newCsvRows.push({
         order: r.siteId,
         orderTs: r.fetchedAt.getTime(),
-        row: [r.siteId, r.fetchedAt.toISOString(), "",
+        // 機器の計測時刻 = 行の時刻 − 経過秒(日本時間)。止まった機器はこの時刻が進まないので、画面側が
+        // 「データ停止」と「電圧が動かないだけで動いている」を見分けられる。
+        row: [r.siteId, r.fetchedAt.toISOString(), deviceTimeFromAge(r.fetchedAt, r.ageS),
           typeof r.pv === "number" ? r.pv.toFixed(3) : "",
           typeof r.bat === "number" ? r.bat.toFixed(3) : "",
           "", VIA_LABEL_POWER_RELAY].map(csvEscape).join(",")
@@ -2033,7 +2047,7 @@ export {
   runPromise, SITES, main, KAWABOU_CAMERA_SITES, KAWABOU_WATER_SITES, IMAGE_RETENTION_DAYS, IMAGES_DIR, IMAGE_MANIFEST_PATH,
   fetchKawabouWaterReading, kawabouWaterJsonUrl, kawabouSwstgJsonUrl,
   WATER_RECENT_CSV_PATH, WATER_RECENT_WINDOW_MS,
-  parsePowerCsv, powerCsvUrlFor, POWER_SOURCE_NAME_TO_ID, POWER_CSV_BASE_URL,
+  parsePowerCsv, powerCsvUrlFor, POWER_SOURCE_NAME_TO_ID, POWER_CSV_BASE_URL, deviceTimeFromAge,
   RAINFALL_JSON_PATH, rainfallJsonUrl, parseRainfallJson, parseJstTime, MISHIMA_RAIN_OBS_CD13,
   BATTERY_HEALTH_JSON_PATH, POWER_DAILY_JSON_PATH, BATTERY_RESERVE_SOC, BATTERY_MIN_R,
   BATTERY_MIN_DAYS, BATTERY_MAINS_V, BATTERY_OCV_TABLE,
