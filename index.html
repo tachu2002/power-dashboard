@@ -383,6 +383,14 @@
   }
   .card.state-warn { border: 2px solid var(--warn-border); background: var(--warn-bg); padding: 11px 13px 9px; }
   .card.state-critical { border: 2px solid var(--critical-border); background: var(--critical-bg); padding: 11px 13px 9px; }
+  .relay-status { display: flex; align-items: center; gap: 4px; font-size: 11px; white-space: nowrap; flex: 0 0 auto; }
+  .relay-status .rs-detail, .relay-status .rs-time, .relay-status .rs-none { color: var(--text-secondary); }
+  .relay-status .rs-pill { padding: 1px 9px; border-radius: 99px; font-weight: 700; }
+  .relay-status.rs-ok .rs-pill { background: var(--ok-bg); color: var(--ok-border); }
+  .relay-status.rs-warn .rs-pill { background: var(--warn-bg); color: var(--warn-border); }
+  .relay-status.rs-alert .rs-pill { background: var(--critical-bg); color: var(--critical-border); border: 1px solid var(--critical-border); }
+  .relay-status.rs-stop .rs-pill { background: var(--status-warn); color: #222; }
+  .relay-status.rs-old .rs-pill { opacity: 0.6; }
   .bat-alert-line {
     display: none; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
     margin-top: 6px; padding: 4px 8px; border-radius: 6px; line-height: 1.3;
@@ -1822,6 +1830,64 @@
     return { waterLevelM: v.stg, measureTime: v.obsTime || null, pv: null, bat: null, imageUrl: null };
   }
   // サーバー側(GitHub Actions)が保存した最新値。取得できていて十分に新しい場合だけ返す。
+  /* 中継サーバー(mini.lhlab-vps.net/power)の状態表示。サーバー保存の最新値と、ブラウザで取ったCSVの
+     どちらからでも、拠点ごとに新しい方を持つ。状態と「データ停止」はこの値をそのまま使い、こちらで推測しない。 */
+  var relayStatusState = {};
+  var RELAY_STATUS_LABEL = { ok: "稼働可", warn: "注意", alert: "危険", error: "エラー" };
+  function setRelayStatus(siteId, rec) {
+    if (!rec || !rec.status) return false;
+    var ts = typeof rec.ts === "number" ? rec.ts : Date.parse(rec.ts);
+    if (!isFinite(ts)) return false;
+    var cur = relayStatusState[siteId];
+    if (cur && cur.ts > ts) return false;
+    relayStatusState[siteId] = { status: rec.status, detail: rec.detail || "", ts: ts,
+      ageS: typeof rec.ageS === "number" ? Math.max(0, rec.ageS) : null };
+    return true;
+  }
+  function relayStatusFromCsv(text) {
+    var lines = String(text || "").split(/\r?\n/).filter(function (l) { return l.trim() !== ""; });
+    var idx = {};
+    var hasHeader = lines.length > 0 && lines[0].split(",")[0] === "timestamp";
+    (hasHeader ? lines[0].split(",") : POWER_CSV_HEADER_FIELDS).forEach(function (c, i) { idx[c.trim()] = i; });
+    var out = {};
+    for (var i = hasHeader ? 1 : 0; i < lines.length; i++) {
+      var cols = lines[i].split(",");
+      if (cols.length < POWER_CSV_HEADER_FIELDS.length) continue;
+      var siteId = POWER_SOURCE_NAME_TO_ID[(cols[idx["name"]] || "").trim()];
+      var ts = Date.parse((cols[idx["timestamp"]] || "").trim());
+      var status = (cols[idx["status"]] || "").trim();
+      if (!siteId || !isFinite(ts) || !status || (out[siteId] && out[siteId].ts > ts)) continue;
+      var age = parseFloat(cols[idx["age_s"]]);
+      out[siteId] = { status: status, detail: (cols[idx["detail"]] || "").trim(), ts: ts, ageS: isFinite(age) ? age : null };
+    }
+    return out;
+  }
+  function renderRelayStatus(site) {
+    var s = siteStates[site.id];
+    var el = s && s.relayStatusEl;
+    if (!el) return;
+    var r = relayStatusState[site.id];
+    var cls = "relay-status", html = '<span class="rs-none">状態 —</span>', title = "中継サーバーの状態をまだ読み込めていません。";
+    if (r) {
+      var stale = Date.now() - r.ts >= STOP_NODATA_MS;
+      var level = r.detail === "データ停止" || r.status === "error" ? "stop" : (RELAY_STATUS_LABEL[r.status] ? r.status : "warn");
+      var label = r.detail === "データ停止" ? "データ停止" : (RELAY_STATUS_LABEL[r.status] || r.status);
+      var detail = r.detail === "データ停止" ? "" : r.detail;
+      var when = fmtOutlookWhen(r.ts).replace(/^今日 /, "");
+      cls += " rs-" + level + (stale ? " rs-old" : "");
+      html = '<span class="rs-pill">' + escapeRelayText(label) + "</span>" +
+        (detail ? ' <span class="rs-detail">' + escapeRelayText(detail) + "</span>" : "") +
+        (stale ? ' <span class="rs-time">' + when + " 時点</span>" : "");
+      title = "mini.lhlab-vps.net/power の表示です（" + when + " 時点）。" +
+        (stale ? "\nこのダッシュボードの取得が1時間以上止まっているため、最新とは異なる場合があります。" : "");
+    }
+    el.className = cls; el.innerHTML = html; el.title = title;
+  }
+  function escapeRelayText(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function refreshRelayStatusViews() {
+    POWER_SITES.forEach(function (site) { renderRelayStatus(site); updateBatteryHealth(site); });
+    if (tableSection.classList.contains("show")) rebuildTable();
+  }
   var serverLatestState = { sites: {}, generatedAt: null, fetchedAt: null, lastError: null };
   function loadServerLatest() {
     return fetch(SERVER_LATEST_URL + "?_ts=" + Date.now(), { cache: "no-store" })
@@ -1831,6 +1897,10 @@
         serverLatestState.generatedAt = json && json.generatedAt ? new Date(json.generatedAt) : null;
         serverLatestState.fetchedAt = new Date();
         serverLatestState.lastError = null;
+        var st = (json && json.powerRelay && json.powerRelay.status) || {};
+        var changed = false;
+        Object.keys(st).forEach(function (id) { if (setRelayStatus(id, st[id])) changed = true; });
+        if (changed) refreshRelayStatusViews();
         return Object.keys(serverLatestState.sites).length;
       })
       .catch(function (err) {
@@ -3726,6 +3796,8 @@
     h2.appendChild(link); titleWrap.appendChild(h2);
     header.appendChild(titleWrap);
     var statusEl = el2("div", { class: "site-status" }, '<span class="dot pending"></span><span class="status-text">読み込み中…</span>');
+    var relayStatusEl = el2("div", { class: "relay-status" });
+    header.appendChild(relayStatusEl);
     header.appendChild(statusEl);
     card.appendChild(header);
 
@@ -3783,6 +3855,8 @@
     s.pvDeltaEl = pvStat.querySelector(".pv-delta");
     s.batDeltaEl = batStat.querySelector(".bat-delta");
     s.batAlertLineEl = batAlertLine;
+    s.relayStatusEl = relayStatusEl;
+    renderRelayStatus(site);
     s.thumbSlot = thumbCol;
     s.imgTimeEl = imgTimeEl;
     s.thumbEl = null;
@@ -6072,6 +6146,9 @@
     return fetchPowerCsvText(wantTail).then(function (r) {
       if (!r.partial) lastPowerCsvFullFetchAt = Date.now();
       var rows = parsePowerCsvRows(r.text, r.partial);
+      var st = relayStatusFromCsv(r.text), changed = false;
+      Object.keys(st).forEach(function (id) { if (setRelayStatus(id, st[id])) changed = true; });
+      if (changed) setTimeout(refreshRelayStatusViews, 0);
       powerSourceState.lastOkAt = new Date();
       powerSourceState.lastError = null;
       return mergePowerHistory(rows);
@@ -6541,6 +6618,14 @@
   /* 電池切れ = 実測の電圧が下限電圧に達した(直近24時間)。負荷(カメラ等)が戻るまで電池切れとする。
      多呂樋管 9/30: 3:13 に 10.546V(下限10.5V)に達し、4:34 に負荷が切れて電圧は11.3Vに戻ったが、
      負荷は2Wのまま = 機器は止まったまま、なので電池切れのまま扱う。 */
+  /* 機器がいま更新されているか。/power の状態(データ停止でなく、最終更新が60分以内)か、機器の計測時刻で見る。 */
+  function deviceRunningNow(siteId) {
+    var r = relayStatusState[siteId];
+    if (r && Date.now() - r.ts < STOP_NODATA_MS) {
+      return r.detail !== "データ停止" && r.status !== "error" && r.ageS !== null && r.ageS * 1000 < STOP_NODATA_MS;
+    }
+    return !!latestAlivePoint(siteStates[siteId].points);
+  }
   function currentEmpty(siteId) {
     var s = siteStates[siteId];
     if (!s) return null;
@@ -6578,6 +6663,14 @@
         // (中島樋管3号: 昨日の朝に下限へ達したが、いまは負荷が13W前後で動いているのに「停止中」のままだった)
         return null;
       }
+    }
+    /* 機器が更新され続けていて、負荷(カメラ等)も動いていれば、電圧が下限付近でも止まってはいない
+       (中村橋: 10.52Vで下限10.5Vぎりぎりだが、負荷10W前後で動き、/power も更新されているのに「停止中」と出た)。 */
+    if (typeof last.loadW === "number" && deviceRunningNow(siteId)) {
+      var eRun = batteryHealthEntry(siteId);
+      var runW = eRun && typeof eRun.nightA === "number" ? eRun.nightA * STOP_NOMINAL_V : null;
+      var needW = runW !== null && runW >= LOAD_RUNNING_MIN_W ? Math.min(runW * LOAD_CUT_RATIO, LOAD_CUT_MIN_BEFORE_W) : LOAD_CUT_MIN_BEFORE_W;
+      if (last.loadW >= needW) return null;
     }
     var cut = scanVoltageSteps(s.points, hit.fetchedAt.getTime()).cut;
     return { at: hit.fetchedAt.getTime(), v: hit.bat, floor: floor, cut: cut,
@@ -6653,10 +6746,16 @@
     if (!s) return null;
     var list = relayListSince(s.points, Date.now() - 24 * HOUR_MS)
       .filter(function (p) { return p.bat >= SWAP_MIN_VALID_V; });
+    // 「データ停止」は /power の表示に従う。状態がまだ読めないときだけ、下の推定を使う。
+    var relay = relayStatusState[siteId];
+    if (relay && relay.detail === "データ停止") {
+      return { kind: "nodata", at: relay.ts - (relay.ageS || 0) * 1000,
+        lastV: list.length ? list[list.length - 1].bat : null, fromRelay: true };
+    }
     if (!list.length) return null;
     var last = list[list.length - 1];
     var life = deviceClockState(s.points);
-    if (Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive" && (life === "stale" || !relayFleetStalled())) {
+    if (!relay && Date.now() - last.fetchedAt.getTime() >= STOP_NODATA_MS && life !== "alive" && (life === "stale" || !relayFleetStalled())) {
       return { kind: "nodata", at: last.fetchedAt.getTime(), lastV: last.bat };
     }
     var em = currentEmpty(siteId);
@@ -6681,6 +6780,10 @@
     return "停止中（" + t + "〜）";
   }
   function stopTitle(siteId, st) {
+    if (st.kind === "nodata" && st.fromRelay) {
+      return "mini.lhlab-vps.net/power が「データ停止」と表示しています（機器の最終更新 " + fmtOutlookWhen(st.at) +
+        (typeof st.lastV === "number" ? "・最後の電圧 " + st.lastV.toFixed(2) + "V" : "") + "）。";
+    }
     if (st.kind === "nodata") {
       return fmtOutlookWhen(st.at) + " を最後に、機器から新しい計測が届いていません（最後の電圧 " +
         st.lastV.toFixed(2) + "V）。\n中継サーバーは最後の値を繰り返し記録しているだけなので、持ち時間は出していません。";
@@ -8018,6 +8121,7 @@
     TIMELAPSE_WINDOW_MS: TIMELAPSE_WINDOW_MS, getSortedPlaybackFiles: getSortedPlaybackFiles,
     POWER_CSV_BASE_URL: POWER_CSV_BASE_URL, POWER_SOURCE_NAME_TO_ID: POWER_SOURCE_NAME_TO_ID,
     powerCsvUrlFor: powerCsvUrlFor, parsePowerCsvRows: parsePowerCsvRows,
+    relayStatusState: relayStatusState, setRelayStatus: setRelayStatus, relayStatusFromCsv: relayStatusFromCsv, renderRelayStatus: renderRelayStatus,
     mergePowerHistory: mergePowerHistory, pollPowerSource: pollPowerSource,
     extractCsvFromJinaProxyText: extractCsvFromJinaProxyText,
     getPowerSourceState: function () { return powerSourceState; },
