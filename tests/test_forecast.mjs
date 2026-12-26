@@ -1218,6 +1218,14 @@ export async function run() {
       out.cutAtFloor = !!d.currentEmpty("cam11");
       d.renderRelayStatus({ id: "cam11" });
       out.pill = s.relayStatusEl.textContent;
+      // 新しい実測が届いたら、キャッシュを使わず計算し直す
+      const s52 = Object.values(d.siteStates).find((x) => x.site && x.points.length && d.batteryOutlook(x.site));
+      const keep52 = s52 ? s52.points.slice() : [];
+      const before = s52 && d.batteryOutlook(s52.site);
+      if (s52) s52.points = keep52.concat([{ fetchedAt: new Date(now + 1000), bat: 12.3, pv: 0, loadW: 9, via: VIA }]);
+      const after = before && d.batteryOutlook(s52.site);
+      out.recalc = !before || !after ? "skip" : [before.measuredV, after.measuredV];
+      if (s52) s52.points = keep52;
       // 警告帯は拠点ごとの下限が基準
       const line = (id, v) => { d.updateBatAlertState({ id }, v); return d.siteStates[id].batAlertLineEl.textContent; };
       out.alert = [line("cam52", 11.15), line("cam52", 10.9), line("cam52", 10.5), line("cam11", 11.9), line("cam11", 11.5)];
@@ -1238,6 +1246,8 @@ export async function run() {
   r.check("f12-k 警告帯は拠点ごとの下限が基準(中村橋10.5V・既定11.5V)",
     stopCheck.alert[0] === "" && stopCheck.alert[1].indexOf("注意") >= 0 && stopCheck.alert[2].indexOf("緊急") >= 0 &&
     stopCheck.alert[2].indexOf("10.50V") >= 0 && stopCheck.alert[3].indexOf("注意") >= 0 && stopCheck.alert[4].indexOf("緊急") >= 0, stopCheck.alert);
+  r.check("f12-l 新しい実測が届けば持ち時間を計算し直す",
+    stopCheck.recalc !== "skip" && stopCheck.recalc[1] === 12.3, stopCheck.recalc);
   r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
