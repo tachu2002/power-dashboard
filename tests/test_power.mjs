@@ -605,7 +605,7 @@ export async function run() {
   r.check("p8-z2 画像は右に2段ぶち抜き（折り返さない）",
     layout.thumb.w === 116 && layout.thumb.h === 88 && layout.thumb.h <= layout.miniH, layout.thumb);
   r.check("p8-z3 数値行の高さが中身ぶんに収まる(以前は131px)", layout.miniH <= 115, layout.miniH);
-  r.check("p8-z4 カード全体が短くなる(以前は389px)", layout.cardH <= 345, layout.cardH);
+  r.check("p8-z4 カード全体が短くなる(以前は389px。/powerの状態の1行ぶんを含む)", layout.cardH <= 365, layout.cardH);
   r.check("p8-z5 URLは別行に出さず拠点名をリンクにする",
     layout.hasUrlLine === false && layout.titleIsLink === true, layout);
 
