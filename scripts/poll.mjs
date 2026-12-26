@@ -361,8 +361,10 @@ export function relayStatusFromCsv(text) {
     if (!siteId || !isFinite(ts) || !status) continue;
     if (out[siteId] && Date.parse(out[siteId].ts) > ts) continue;
     const age = parseFloat(cols[idx["age_s"]]);
+    const gen = parseFloat(cols[idx["gen_wh_today"]]), use = parseFloat(cols[idx["load_wh_today"]]);
     out[siteId] = { status: status, detail: (cols[idx["detail"]] || "").trim(),
-      ts: new Date(ts).toISOString(), ageS: isFinite(age) ? Math.max(0, age) : null };
+      ts: new Date(ts).toISOString(), ageS: isFinite(age) ? Math.max(0, age) : null,
+      source: (cols[idx["source"]] || "").trim(), genWh: isFinite(gen) ? gen : null, useWh: isFinite(use) ? use : null };
   }
   return out;
 }
