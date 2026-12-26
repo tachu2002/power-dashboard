@@ -968,6 +968,15 @@ export async function run() {
     r.check("s23-k 点数は小数1桁で0〜10に収まり、容量・朝の回復は使わない",
       ["a", "miss", "fast", "once"].every((id) => D(id).score >= 0 && D(id).score <= 10 && Math.abs(D(id).score * 10 - Math.round(D(id).score * 10)) < 1e-9)
       && D("a").parts.every((q) => q.key === "drop"), D("a").parts.map((q) => q.key));
+    r.check("s24-a 中継サーバーの行は「機器の計測時刻」を行の時刻−経過秒(日本時間)で記録する(止まった機器は進まない)",
+      M.deviceTimeFromAge(new Date("2026-12-26T21:07:36.000Z"), 300) === "2026-12-27 06:02:36"
+      && M.deviceTimeFromAge(new Date("2026-12-26T21:07:36.000Z"), 23947) === "2026-12-26 23:28:29"
+      && M.deviceTimeFromAge(new Date("2026-12-26T21:07:36.000Z"), null) === "",
+      [M.deviceTimeFromAge(new Date("2026-12-26T21:07:36.000Z"), 300), M.deviceTimeFromAge(new Date("2026-12-26T21:07:36.000Z"), 23947)]);
+    r.check("s24-b CSVの経過秒(age_s)を読む",
+      (() => { const row = "2026-12-26T21:07:36+00:00,17,中郷第２樋管,solar,ok,正常,300,1,1,0.0,11543,5,10,-5,1,1,1,3.0,0.0,0.0";
+        const o = M.parsePowerCsv("timestamp,id,name,source,status,detail,age_s,pv_mv,pv_ma,pv_w,bat_mv,bat_charge_ma,bat_discharge_ma,bat_net_ma,ld1_ma,ld2_ma,ld3_ma,load_w,gen_wh_today,load_wh_today\n" + row);
+        return o.length === 1 && o[0].ageS === 300; })());
     r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/桜川/幸原山橋/中島樋管3号10.5V・中村橋は既定11.5V)",
       M.batteryFloorVoltage("cam11") === 11.5 && M.batteryFloorVoltage("cam03") === 9.5
       && ["cam14", "cam09", "cam43", "cam52", "cam42", "cam55", "cam54"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
