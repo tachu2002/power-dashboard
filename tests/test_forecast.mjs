@@ -1067,6 +1067,8 @@ export async function run() {
   /* ====== f11: 残量と電池切れは拠点ごとの下限電圧を基準にする(利用者の指定) ======
      11.36V(鉛蓄電池の一般的な0%)は基準にしない。下限電圧=0%・12.70V=100%(カードの電池ゲージと同じ)。 */
   const floorCheck = await page3.evaluate(() => {
+      // /power の状態が無いときの判定を確かめる
+      Object.keys(window.__dashboardDebug.relayStatusState).forEach((k) => delete window.__dashboardDebug.relayStatusState[k]);
     const d = window.__dashboardDebug;
     const MIN = 60000, now = Date.now();
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
@@ -1163,6 +1165,7 @@ export async function run() {
      4:34 以降は計測は届くが、消費が約1〜2W(ふだん約15W)＝機器(カメラ等)が止まっている。 */
   const stopCheck = await page3.evaluate(async () => {
     const d = window.__dashboardDebug;
+    Object.keys(d.relayStatusState).forEach((k) => delete d.relayStatusState[k]);
     const MIN = 60000, now = Date.now();
     const VIA = "サーバー(mini.lhlab-vps.net 電源CSV)";
     const asOther = (arr) => arr.map((p) => Object.assign({}, p, { via: "試験用の元データ", measureTime: null, ageS: null }));
@@ -1201,7 +1204,21 @@ export async function run() {
       // (c) ふだんどおり動いている
       s.points = asOther(keep).concat([pt(40, 12.10, 11.8), pt(30, 12.09, 11.6), pt(20, 12.08, 12.0), pt(10, 12.07, 11.9), pt(3, 12.06, 11.7)]);
       out.normal = d.currentStop("cam11");
-    } finally { s.points = keep; d.refreshBatteryOutlook(); }
+      // (d) /power の状態に従う: データ停止と出ていれば停止、稼働中なら古い点だけで停止にしない
+      s.points = asOther(keep).concat(frozen);
+      d.setRelayStatus("cam11", { status: "alert", detail: "データ停止", ts: now, ageS: 7200 });
+      const r1 = d.currentStop("cam11"); out.relayStop = r1 && r1.kind;
+      d.setRelayStatus("cam11", { status: "alert", detail: "電圧低下", ts: now + 1000, ageS: 30 });
+      s.points = frozen.slice(0, 3);
+      const r2 = d.currentStop("cam11"); out.relayAlive = r2 ? r2.kind : null;
+      // (e) 下限ぎりぎりでも、機器が更新され負荷が動いていれば電池切れにしない(中村橋)
+      s.points = asOther(keep).concat([pt(40, 11.60, 11.8), pt(20, 11.54, 10.7), pt(3, 11.52, 10.6)]);
+      out.runningAtFloor = d.currentEmpty("cam11");
+      s.points = asOther(keep).concat([pt(40, 11.60, 11.8), pt(20, 11.52, 1.0), pt(3, 11.52, 1.0)]);
+      out.cutAtFloor = !!d.currentEmpty("cam11");
+      d.renderRelayStatus({ id: "cam11" });
+      out.pill = s.relayStatusEl.textContent;
+    } finally { delete d.relayStatusState.cam11; s.points = keep; d.refreshBatteryOutlook(); }
     return out;
   });
   r.check("f12-a 中継サーバーが同じ値を繰り返しているだけの点は、新しい計測として数えない",
@@ -1210,6 +1227,11 @@ export async function run() {
     stopCheck.nodata === "nodata" && (stopCheck.nodataBar || "").indexOf("データ停止（") === 0, stopCheck);
   r.check("f12-b2 値が同じでも機器の計測時刻が進んでいれば「データ停止」にしない",
     !stopCheck.aliveClock || stopCheck.aliveClock.kind !== "nodata", stopCheck.aliveClock);
+  r.check("f12-h /power がデータ停止と出せば停止、稼働中なら古い点だけで停止にしない",
+    stopCheck.relayStop === "nodata" && stopCheck.relayAlive !== "nodata", stopCheck);
+  r.check("f12-i 下限ぎりぎりでも機器が更新され負荷が動いていれば電池切れにしない。負荷が落ちれば電池切れ",
+    !stopCheck.runningAtFloor && stopCheck.cutAtFloor === true, stopCheck);
+  r.check("f12-j カードに /power の状態と理由が出る", stopCheck.pill.indexOf("危険") >= 0 && stopCheck.pill.indexOf("電圧低下") >= 0, stopCheck.pill);
   r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
