@@ -6984,9 +6984,13 @@
     var swapKey = sw ? sw.at : 0;
     // 出せなかった結果(null)はキャッシュしない。予報や実効容量がまだ届いていないだけの
     // ことが多く、キャッシュしてしまうと届いたあとも10分間そのままになってしまう。
-    if (hit && hit.value && hit.swapKey === swapKey && Date.now() - hit.at < OUTLOOK_REFRESH_MS) return hit.value;
+    // 新しい実測が届いたら、10分を待たずに計算し直す(中村橋: 12.07Vに回復しても、朝の11.15Vで出した「0.2h」が残った)
+    var st = siteStates[site.id];
+    var lb = st ? lastValidBat(st.points) : null;
+    var dataKey = lb ? lb.fetchedAt.getTime() : 0;
+    if (hit && hit.value && hit.swapKey === swapKey && hit.dataKey === dataKey && Date.now() - hit.at < OUTLOOK_REFRESH_MS) return hit.value;
     var value = computeBatteryOutlook(site);
-    if (value) outlookCache[site.id] = { at: Date.now(), value: value, swapKey: swapKey };
+    if (value) outlookCache[site.id] = { at: Date.now(), value: value, swapKey: swapKey, dataKey: dataKey };
     if (hit && hit.value && hit.swapKey !== swapKey) scheduleHealthRerender();
     return value;
   }
@@ -7120,6 +7124,18 @@
     // 電圧がそのまま休止電圧なので持ち上がりは無い。
     var liftNow = (measuredSoc !== null || !lastBat) ? 0 : chargeLiftNow(s.points, e.capacityAh, nowMs);
     if (!isFinite(liftNow)) liftNow = 0;
+    /* 今の状態を優先: 機器が動いていて、充電の持ち上がりを差し引いた実測の電圧が下限より上なのに、
+       積み上げた残量が下限付近まで下がっているときは、実測の電圧から出した残量を下回らせない
+       (下限10.5Vの中村橋は、11.36V未満の残量の刻みが粗く、負荷中の低い電圧を起点にすると持ちがほぼ0になった)。 */
+    if (measuredSoc === null && lastBat && soc <= reserve + 5 && nowMs - lastBat.fetchedAt.getTime() <= REST_MAX_AGE_MS &&
+        deviceRunningNow(site.id)) {
+      var restV = lastBat.bat - liftNow;
+      if (restV > reserveV + EMPTY_MARGIN_V && socFromVoltage(restV) > soc) {
+        soc = Math.min(100, socFromVoltage(restV));
+        socNow = soc;
+        socSource = "voltage";
+      }
+    }
     // 実測の電圧と、モデル(残量の休止電圧＋充電の持ち上がり)とのズレ。グラフを実測から
     // 滑らかに続けるために持ち越し、時定数3時間で抜けていくものとして扱う。
     // 充電していないときは、上向き(実測が高い)だけを持ち越す。下向きのズレを持ち越すと、
