@@ -344,9 +344,32 @@ function parsePowerCsv(text) {
   out.sort(function (a, b) { return a.fetchedAt - b.fetchedAt; });
   return out;
 }
-async function fetchPowerRelayRows() {
+/* 中継サーバー(/power)の状態表示。拠点ごとに最新の行の status / detail / age_s を返す。
+   画面はこの値をそのまま出し、「データ停止」もこれで判定する(こちらでは推測しない)。 */
+export function relayStatusFromCsv(text) {
+  const lines = String(text || "").split(/\r?\n/).filter(function (l) { return l.trim() !== ""; });
+  const idx = {};
+  const hasHeader = lines.length > 0 && lines[0].split(",")[0] === "timestamp";
+  (hasHeader ? lines[0].split(",") : POWER_CSV_FIELDS).forEach(function (c, i) { idx[c.trim()] = i; });
+  const out = {};
+  for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
+    const cols = lines[i].split(",");
+    if (cols.length < POWER_CSV_FIELDS.length) continue;
+    const siteId = POWER_SOURCE_NAME_TO_ID[(cols[idx["name"]] || "").trim()];
+    const ts = new Date((cols[idx["timestamp"]] || "").trim()).getTime();
+    const status = (cols[idx["status"]] || "").trim();
+    if (!siteId || !isFinite(ts) || !status) continue;
+    if (out[siteId] && Date.parse(out[siteId].ts) > ts) continue;
+    const age = parseFloat(cols[idx["age_s"]]);
+    out[siteId] = { status: status, detail: (cols[idx["detail"]] || "").trim(),
+      ts: new Date(ts).toISOString(), ageS: isFinite(age) ? Math.max(0, age) : null };
+  }
+  return out;
+}
+async function fetchPowerRelayRows(statusOut) {
   const res = await fetchWithTimeout(powerCsvUrlFor(new Date()));
   const text = await res.text();
+  if (statusOut) Object.assign(statusOut, relayStatusFromCsv(text));
   return parsePowerCsv(text);
 }
 
@@ -1935,8 +1958,9 @@ async function main() {
     ? new Date(previousLatest.powerRelay.lastTs).getTime() : 0;
   let newestPowerTs = prevPowerTs;
   let relayRows = [];   // バッテリー劣化指標(消費電力)の算出にも使う
+  const relayStatus = Object.assign({}, previousLatest.powerRelay && previousLatest.powerRelay.status);
   try {
-    const powerRows = await fetchPowerRelayRows();
+    const powerRows = await fetchPowerRelayRows(relayStatus);
     relayRows = powerRows;
     const freshRows = powerRows.filter(function (r) { return r.fetchedAt.getTime() > prevPowerTs; });
     freshRows.forEach(function (r) {
@@ -1961,7 +1985,7 @@ async function main() {
   } catch (err) {
     console.warn("[NG] 電源CSV(mini.lhlab-vps.net)の取得に失敗しました: " + (err && err.message ? err.message : String(err)));
   }
-  latest.powerRelay = { lastTs: newestPowerTs ? new Date(newestPowerTs).toISOString() : null };
+  latest.powerRelay = { lastTs: newestPowerTs ? new Date(newestPowerTs).toISOString() : null, status: relayStatus };
 
   // SITES本来の順番で書き込む(並行実行のため完了順はバラつくため)
   const orderIndex = {};
