@@ -4208,6 +4208,11 @@
   // data/imgtime.json に書いているので、それを読む。ブラウザからは画像の中身を読めないため(CORS)。
   var imgTimeJsonCache = { at: 0, p: null };
   var IMGFREEZE_ALERT_MS = 30 * 60 * 1000;                // 同じ画像がこれ以上続いたら「画像停止」
+  /* 「同じ画像が続いた時間」は、画像を実際に取得して確かめた最後の時刻(seenMs)まででしか数えない。
+     取得に失敗した回の分まで数えると、動いているカメラが「画像停止」に見える。最後に確かめてから45分以上たつ
+     (取得失敗が続く)ときは、止まっているかどうか分からないので警告しない。 */
+  var IMGFREEZE_SEEN_MAX_GAP_MS = 45 * 60 * 1000;
+  function imgFrozenSeenMs(st) { return typeof st.seenMs === "number" ? st.seenMs : st.refMs; }
   var IMGFREEZE_IGNORE = ["cam41", "cam44", "cam45"];     // 「IPカメラ未接続」の画像(もともと変わらない)
   var IMGTIME_RECORD_MAX_AGE_MS = 90 * 60 * 1000;   // これより古い記録は「いまの画像」とみなさない
   function loadImgTimeJson() {
@@ -4226,7 +4231,8 @@
       if (Date.now() - e.readAtMs > IMGTIME_RECORD_MAX_AGE_MS) return { ms: null };
       // 同じ画像が続いている時間(画像が更新されていない=カメラ停止の疑い)。時刻が読めない拠点も判定できる。
       var same = typeof e.sameSinceMs === "number" ? e.sameSinceMs : null;
-      var base = { source: "server", refMs: e.readAtMs, sameSinceMs: same };
+      var base = { source: "server", refMs: e.readAtMs, sameSinceMs: same,
+        seenMs: typeof e.hashSeenMs === "number" ? e.hashSeenMs : e.readAtMs };   // 画像を実際に取得して確かめた最後の時刻
       // 1回しか一致しない読み取りは、誤読の恐れがあるので時刻は表示しない
       if (typeof e.imageMs !== "number" || !e.confirmed) return Object.assign({ ms: null }, base);
       return Object.assign({ ms: e.imageMs, confirmed: true, votes: e.votes || 0 }, base);
@@ -4270,8 +4276,10 @@
     var cls = "img-time", text, title;
     if (st === "reading") { cls += " reading"; text = "画像時間 読取中"; title = "最新の画像の上端の時刻を読み取っています"; }
     else if (st && st.source === "server" && typeof st.refMs === "number" && Date.now() - st.refMs > IMGTIME_RECORD_MAX_AGE_MS) { text = "画像時間 —"; title = "画像時間の記録が90分以上更新されていません（GitHubの自動取得が止まっている可能性）"; }
-    else if (st && st.source === "server" && typeof st.sameSinceMs === "number" && typeof st.refMs === "number" && st.refMs - st.sameSinceMs >= IMGFREEZE_ALERT_MS && IMGFREEZE_IGNORE.indexOf(site.id) < 0) {
-      var fm = Math.round((st.refMs - st.sameSinceMs) / 60000);
+    else if (st && st.source === "server" && typeof st.sameSinceMs === "number" && typeof st.refMs === "number"
+      && imgFrozenSeenMs(st) - st.sameSinceMs >= IMGFREEZE_ALERT_MS && st.refMs - imgFrozenSeenMs(st) <= IMGFREEZE_SEEN_MAX_GAP_MS
+      && IMGFREEZE_IGNORE.indexOf(site.id) < 0) {
+      var fm = Math.round((imgFrozenSeenMs(st) - st.sameSinceMs) / 60000);
       cls += " stale";
       text = "⚠ 画像停止 " + (fm >= 120 ? Math.floor(fm / 60) + "時間" : fm + "分") + (typeof st.ms === "number" ? "（画像時間 " + fmtImgTime(st.ms) + "）" : "");
       title = "同じ画像が " + fm + " 分間続いています。カメラが止まっているか、画像が更新されていない可能性があります。";
@@ -4304,9 +4312,9 @@
       return Promise.resolve().then(function () { return imgTimeReader(site, imageUrl); }).then(function (res) {
         if (seq !== s.imgTimeSeq) return;
         if (res && res.unchanged) return;
-        if (res && typeof res.ms !== "number" && typeof res.sameSinceMs === "number") { s.imgTime = { ms: null, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs }; }
+        if (res && typeof res.ms !== "number" && typeof res.sameSinceMs === "number") { s.imgTime = { ms: null, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs }; }
         else if (!res || typeof res.ms !== "number") { s.imgTime = { ms: null }; }
-        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, fresh: true }; }
+        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs, fresh: true }; }
       }).catch(function () { if (seq === s.imgTimeSeq) s.imgTime = { ms: null }; }).then(function () {
         if (seq !== s.imgTimeSeq) return;
         s.imgTimeBusy = false;
