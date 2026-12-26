@@ -754,11 +754,27 @@ export async function run() {
       await wait(150);
       return { text: s.imgTimeEl.textContent, cls: s.imgTimeEl.className };
     };
-    return { frozen: await run("cam02", 45), ok: await run("cam02", 10), frozenWithTime: await run("cam02", 45, now - 60000), placeholder: await run("cam41", 600) };
+    // 取得に失敗した回(最後に画像を確かめたのは seenAgo 分前)まで「同じ画像が続いている」と数えない
+    const runSeen = async (same, seenAgo) => {
+      const site = d.POWER_SITES.find((x) => x.id === "cam02"), s = d.siteStates.cam02;
+      d.setImgTimeReader(() => Promise.resolve({ ms: null, confirmed: true, source: "server", refMs: now, sameSinceMs: now - same * 60000, seenMs: now - seenAgo * 60000 }));
+      s.imgTimeBusy = false; s.imgTime = null;
+      d.scheduleImageTimeRead(site, "imgtime.json");
+      await wait(150);
+      return { text: s.imgTimeEl.textContent, cls: s.imgTimeEl.className };
+    };
+    return { frozen: await run("cam02", 45), ok: await run("cam02", 10), frozenWithTime: await run("cam02", 45, now - 60000), placeholder: await run("cam41", 600),
+      failedRecently: await runSeen(100, 20), failedLong: await runSeen(300, 120), seenCounts: await runSeen(100, 40) };
   });
   r.check("p10-i 同じ画像が30分以上続くと「⚠ 画像停止 N分」で赤く点滅(時刻が読めなくても)",
     fz.frozen.text.indexOf("⚠ 画像停止 45分") === 0 && fz.frozen.cls.indexOf("stale") >= 0, fz.frozen);
   r.check("p10-j 同じ画像が続く時間が30分未満なら通常表示", fz.ok.text === "画像時間 —" && fz.ok.cls.indexOf("stale") < 0, fz.ok);
+  r.check("p10-m 最後に画像を確かめた時刻までで数える(100分前から同じ画像・20分前に最後に確認 → 80分)",
+    fz.failedRecently.text.indexOf("⚠ 画像停止 80分") === 0, fz.failedRecently);
+  r.check("p10-n 最後に画像を確かめてから45分以上たつ(取得失敗が続く)ときは、画像停止と断定しない",
+    fz.failedLong.cls.indexOf("stale") < 0 && fz.failedLong.text === "画像時間 —", fz.failedLong);
+  r.check("p10-o 確かめた時刻が40分前までなら、その時点までの継続時間(60分)で警告",
+    fz.seenCounts.text.indexOf("⚠ 画像停止 60分") === 0, fz.seenCounts);
   r.check("p10-k 画像停止でも、読めた画像時間を併記する", fz.frozenWithTime.text.indexOf("画像時間") > 0, fz.frozenWithTime);
   r.check("p10-l IPカメラ未接続の拠点(cam41)は画像停止にしない", fz.placeholder.cls.indexOf("stale") < 0, fz.placeholder);
   const css = await pageIT.evaluate(() => {
