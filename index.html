@@ -3282,10 +3282,10 @@
       });
       var lx = marginLeft;
       [["発電", pal.pv], ["消費", pal.textMuted], ["収支(赤は不足)", pal.critical]].forEach(function (v) {
-        svg.appendChild(el("rect", { x: lx, y: 1, width: 8, height: 8, fill: v[1], opacity: 0.45 }));
-        var t = el("text", { x: lx + 10, y: 9, fill: pal.textMuted, "font-size": 9, "font-family": "system-ui, -apple-system, sans-serif" });
+        svg.appendChild(el("rect", { x: lx, y: 1, width: 10, height: 10, fill: v[1], opacity: 0.6 }));
+        var t = el("text", { x: lx + 13, y: 10, fill: pal.textSecondary, "font-size": 12, "font-family": "system-ui, -apple-system, sans-serif" });
         t.textContent = v[0]; svg.appendChild(t);
-        lx += 14 + v[0].length * 9;
+        lx += 20 + v[0].length * 12;
       });
       return shown.map(function (b) { return b.d; });
     }
