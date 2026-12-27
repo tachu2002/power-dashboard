@@ -1231,6 +1231,16 @@ export async function run() {
       out.daily = [day({ source: "solar", genWh: 4.5, useWh: 26.5 }), day({ source: "solar", genWh: 30, useWh: 20 }), day({ source: "ac", genWh: 0, useWh: 0 }), day({})];
       out.parsed = d.relayStatusFromCsv("2026-12-27T08:00:00+09:00,1,祇園大橋,solar,alert,電圧低下,10,17000,100,1.0,11900,0,0,0,0,0,0,3.0,4.5,26.5").cam11;
       delete d.relayStatusState.cam11;
+      // 1日の累計の棒グラフ
+      const key = (back) => new Date(Date.now() - back * 86400000 + 9 * 3600000).toISOString().slice(0, 10);
+      d.relayDailyTotals[key(1)] = { cam11: { source: "solar", genWh: 45, useWh: 90.9 } };
+      d.relayDailyTotals[key(2)] = { cam11: { source: "ac", genWh: 1, useWh: 1 } };
+      d.setRelayStatus("cam11", { status: "ok", ts: Date.now(), source: "solar", genWh: 4.5, useWh: 26.5 });
+      out.totals = d.dailyTotalsFor("cam11").map((x) => [x.label, x.genWh, x.useWh]);
+      d.redrawDailyBars();
+      const chartEl = document.getElementById("pchart-bat-cam11");
+      out.bars = chartEl.querySelectorAll("rect.day-bar").length;
+      delete d.relayDailyTotals[key(1)]; delete d.relayDailyTotals[key(2)]; delete d.relayStatusState.cam11;
       // 警告帯は拠点ごとの下限が基準
       const line = (id, v) => { d.updateBatAlertState({ id }, v); return d.siteStates[id].batAlertLineEl.textContent; };
       out.alert = [line("cam52", 11.15), line("cam52", 10.9), line("cam52", 10.5), line("cam11", 11.9), line("cam11", 11.5)];
@@ -1258,6 +1268,9 @@ export async function run() {
     stopCheck.daily[1].indexOf("要充電") < 0 && stopCheck.daily[2].indexOf("商用") >= 0 && stopCheck.daily[3].indexOf("—") >= 0, stopCheck.daily);
   r.check("f12-n CSVから本日の発電・消費を読む",
     !!stopCheck.parsed && stopCheck.parsed.genWh === 4.5 && stopCheck.parsed.useWh === 26.5 && stopCheck.parsed.source === "solar", stopCheck.parsed);
+  r.check("f12-o 1日の累計: 昨日と本日が出る(商用の記録は出さない)",
+    stopCheck.totals.length === 2 && stopCheck.totals[0][1] === 45 && stopCheck.totals[1][0] === "本日", stopCheck.totals);
+  r.check("f12-p 電圧グラフに薄い棒(発電・消費・収支)を重ねる", stopCheck.bars >= 3 && stopCheck.bars % 3 === 0, stopCheck.bars);
   r.check("f12-b3 機器の計測時刻が60分以上古いままなら「データ停止」", stopCheck.staleClock === "nodata", stopCheck.staleClock);
   r.check("f12-c 下限に達していなくても、消費がふだんの4割未満に落ちたままなら「停止中」と出す",
     stopCheck.stopped === "stopped" && (stopCheck.stoppedBar || "").indexOf("停止中（") === 0
