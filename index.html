@@ -1912,9 +1912,59 @@
     }
     el.innerHTML = html; el.title = title;
   }
+  /* 過去の日の1日の累計: その日のCSVの最後の行が持つ gen_wh_today / load_wh_today。今日は現在までの値。 */
+  var relayDailyTotals = {};
+  var RELAY_DAILY_PAST_DAYS = 2;       // 電圧グラフに出る過去の範囲(2日)
+  function jstDayKey(ms) { return new Date(ms + 9 * HOUR_MS).toISOString().slice(0, 10); }
+  function dailyTotalsFor(siteId) {
+    var out = [], now = Date.now(), r = relayStatusState[siteId];
+    for (var back = RELAY_DAILY_PAST_DAYS; back >= 0; back--) {
+      var key = jstDayKey(now - back * 24 * HOUR_MS);
+      var rec = back === 0 ? (r && jstDayKey(r.ts) === key ? r : null) : (relayDailyTotals[key] || {})[siteId];
+      if (!rec || rec.source === "ac" || typeof rec.genWh !== "number" || typeof rec.useWh !== "number") continue;
+      out.push({ startMs: Date.parse(key + "T00:00:00+09:00"), genWh: rec.genWh, useWh: rec.useWh,
+        label: back === 0 ? "本日" : (+key.slice(5, 7)) + "/" + (+key.slice(8)) });
+    }
+    return out;
+  }
+  function redrawDailyBars() {
+    POWER_SITES.forEach(function (site) { var s = siteStates[site.id]; if (s && s.batChart) s.batChart.redraw(); });
+  }
+  function fetchRelayDayCsv(dayMs) {
+    var url = powerCsvUrlFor(new Date(dayMs));
+    var read = function (u) {
+      return fetch(u, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); });
+    };
+    return read(url).catch(function () {
+      return read("https://r.jina.ai/" + url).then(function (t) {
+        var body = extractCsvFromJinaProxyText(t);
+        if (!body) throw new Error("CSVを抽出できません");
+        return body;
+      });
+    });
+  }
+  function loadRelayDailyTotals() {
+    var now = Date.now(), jobs = [];
+    for (var back = 1; back <= RELAY_DAILY_PAST_DAYS; back++) {
+      (function (dayMs) {
+        var key = jstDayKey(dayMs);
+        if (relayDailyTotals[key]) return;
+        jobs.push(fetchRelayDayCsv(dayMs).then(function (text) {
+          var rows = relayStatusFromCsv(text), day = {};
+          // 丸1日以上更新が無い機器の値は、その日のものではないので使わない
+          Object.keys(rows).forEach(function (id) {
+            if (rows[id].ageS === null || rows[id].ageS < 24 * 3600) day[id] = rows[id];
+          });
+          if (Object.keys(day).length) { relayDailyTotals[key] = day; redrawDailyBars(); }
+        }).catch(function (err) { console.warn(key + " の発電・消費を読み込めませんでした:", err && err.message); }));
+      })(now - back * 24 * HOUR_MS);
+    }
+    return Promise.all(jobs);
+  }
   function escapeRelayText(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function refreshRelayStatusViews() {
     POWER_SITES.forEach(function (site) { renderRelayStatus(site); updateBatteryHealth(site); });
+    redrawDailyBars();
     if (tableSection.classList.contains("show")) rebuildTable();
   }
   var serverLatestState = { sites: {}, generatedAt: null, fetchedAt: null, lastError: null };
@@ -3150,7 +3200,7 @@
   // unit: 値の単位("W" / "V" など。既定は"V")。
   // points[i]に t(ミリ秒またはDate) があれば時間軸で、無ければ従来通り等間隔(インデックス)で描画する。
   // points[i].predicted === true の区間は「未来の予測値」として点線で描画する。
-  function createPowerSeriesChart(containerId, seriesKey, ratedValue, ratedLabel, unit, floorValue, floorLabel) {
+  function createPowerSeriesChart(containerId, seriesKey, ratedValue, ratedLabel, unit, floorValue, floorLabel, dailyFn) {
     var svgNS = "http://www.w3.org/2000/svg";
     var container = document.getElementById(containerId);
     var svg = document.createElementNS(svgNS, "svg");
@@ -3205,6 +3255,39 @@
       svg.appendChild(el("rect", { x: boxX - 4, y: boxY, width: approxWidth, height: 20, rx: 4, fill: pal.surface, opacity: 0.9 }));
       var t = el("text", { x: boxX, y: boxY + 10, "dominant-baseline": "middle", fill: pal.textPrimary, "font-size": 13, "font-weight": 600, "font-family": "system-ui, -apple-system, sans-serif" });
       t.textContent = text; svg.appendChild(t);
+    }
+    /* 1日ごとの発電・消費・収支の累計を、電圧の線の後ろに薄い棒で重ねる。縦の長さは電圧の目盛りとは別で、
+       このグラフに出ている日の中の最大値を枠の6割の高さにする。数値は線にマウスを重ねると出る。 */
+    function drawDailyBars(svg, pal, points) {
+      var days = dailyFn ? dailyFn() : [];
+      var t0 = pointTimeMs(points[0]), t1 = pointTimeMs(points[points.length - 1]);
+      if (!days.length || !(t1 > t0)) return [];
+      var xOf = function (t) { return marginLeft + Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) * plotW; };
+      var shown = days.map(function (d) {
+        return { d: d, x0: xOf(d.startMs), x1: xOf(d.startMs + 24 * HOUR_MS) };
+      }).filter(function (b) { return b.x1 - b.x0 >= 7; });
+      if (!shown.length) return [];
+      var max = 0;
+      shown.forEach(function (b) { max = Math.max(max, b.d.genWh, b.d.useWh); });
+      if (!(max > 0)) return [];
+      shown.forEach(function (b) {
+        var bal = b.d.genWh - b.d.useWh;
+        var bw = Math.min(14, (b.x1 - b.x0 - 2) / 3), left = (b.x0 + b.x1) / 2 - bw * 1.5;
+        [["gen", b.d.genWh, pal.pv], ["use", b.d.useWh, pal.textMuted], ["bal", Math.abs(bal), bal < 0 ? pal.critical : pal.ok]]
+          .forEach(function (v, k) {
+            var h = v[1] / max * plotH * 0.6;
+            svg.appendChild(el("rect", { "class": "day-bar day-bar-" + v[0], x: left + bw * k, y: marginTop + plotH - h,
+              width: Math.max(1, bw - 0.8), height: h, fill: v[2], opacity: 0.25 }));
+          });
+      });
+      var lx = marginLeft;
+      [["発電", pal.pv], ["消費", pal.textMuted], ["収支(赤は不足)", pal.critical]].forEach(function (v) {
+        svg.appendChild(el("rect", { x: lx, y: 1, width: 8, height: 8, fill: v[1], opacity: 0.45 }));
+        var t = el("text", { x: lx + 10, y: 9, fill: pal.textMuted, "font-size": 9, "font-family": "system-ui, -apple-system, sans-serif" });
+        t.textContent = v[0]; svg.appendChild(t);
+        lx += 14 + v[0].length * 9;
+      });
+      return shown.map(function (b) { return b.d; });
     }
     function render(points) {
       lastPoints = points;
@@ -3269,6 +3352,7 @@
           "font-family": "system-ui, -apple-system, sans-serif" });
         flabel.textContent = ftext; svg.appendChild(flabel);
       }
+      var dayBars = drawDailyBars(svg, pal, points);
       var split = buildSplitPathData(points, xs, yAt);
       // 実測と予測の境界(=現在時刻)に縦線を引き、どこから先が予測かを明示する。
       if (split.boundaryIndex > 0) {
@@ -3322,6 +3406,16 @@
         line.style.cssText = "color:var(--text-primary);font-weight:600;";
         line.textContent = vals[idx2].toFixed(2) + " " + valueUnit + (points[idx2].predicted ? "（予測）" : "");
         tooltip.appendChild(line);
+        var th = pointTimeMs(points[idx2]);
+        dayBars.forEach(function (d) {
+          if (!(th >= d.startMs && th < d.startMs + 24 * HOUR_MS)) return;
+          var bal = Math.round((d.genWh - d.useWh) * 10) / 10;
+          var dl = document.createElement("div");
+          dl.style.cssText = "color:var(--text-secondary);";
+          dl.textContent = d.label + " 発" + (Math.round(d.genWh * 10) / 10) + "／消" + (Math.round(d.useWh * 10) / 10) +
+            "Wh 収支" + (bal > 0 ? "+" : "") + bal + "Wh";
+          tooltip.appendChild(dl);
+        });
         var containerRect = container.getBoundingClientRect();
         var tipX = (px / W) * containerRect.width;
         var tipY = (py / H) * containerRect.height;
@@ -3874,7 +3968,7 @@
     var floorV = batteryEmptyVoltageFor(site.id);
     s.batChart = createPowerSeriesChart("pchart-bat-" + site.id, "bat",
       RATED_BAT_VOLTAGE, "定格" + RATED_BAT_VOLTAGE.toFixed(2) + "V", "V",
-      floorV, "下限" + floorV.toFixed(2) + "V");
+      floorV, "下限" + floorV.toFixed(2) + "V", function () { return dailyTotalsFor(site.id); });
     s.powerCardEl = card;
     s.powerStatusDotEl = statusEl.querySelector(".dot");
     s.powerStatusTextEl = statusEl.querySelector(".status-text");
@@ -8106,6 +8200,8 @@
   // 当日の収支(中継サーバーの積算値)。サーバー側も10分ごとに更新している。
   loadPowerDaily();
   setInterval(loadPowerDaily, OUTLOOK_REFRESH_MS);
+  loadRelayDailyTotals();
+  setInterval(loadRelayDailyTotals, OUTLOOK_REFRESH_MS);
   // 残量の見通しは天気と実測で都度変わるため、10分ごとに計算し直す。
   setInterval(refreshBatteryOutlook, OUTLOOK_REFRESH_MS);
   setInterval(pollAll, FETCH_INTERVAL_MS);
@@ -8171,7 +8267,7 @@
     TIMELAPSE_WINDOW_MS: TIMELAPSE_WINDOW_MS, getSortedPlaybackFiles: getSortedPlaybackFiles,
     POWER_CSV_BASE_URL: POWER_CSV_BASE_URL, POWER_SOURCE_NAME_TO_ID: POWER_SOURCE_NAME_TO_ID,
     powerCsvUrlFor: powerCsvUrlFor, parsePowerCsvRows: parsePowerCsvRows,
-    relayStatusState: relayStatusState, setRelayStatus: setRelayStatus, relayStatusFromCsv: relayStatusFromCsv, renderRelayStatus: renderRelayStatus, updateBatAlertState: updateBatAlertState,
+    relayStatusState: relayStatusState, setRelayStatus: setRelayStatus, relayStatusFromCsv: relayStatusFromCsv, renderRelayStatus: renderRelayStatus, relayDailyTotals: relayDailyTotals, loadRelayDailyTotals: loadRelayDailyTotals, dailyTotalsFor: dailyTotalsFor, redrawDailyBars: redrawDailyBars, updateBatAlertState: updateBatAlertState,
     mergePowerHistory: mergePowerHistory, pollPowerSource: pollPowerSource,
     extractCsvFromJinaProxyText: extractCsvFromJinaProxyText,
     getPowerSourceState: function () { return powerSourceState; },
