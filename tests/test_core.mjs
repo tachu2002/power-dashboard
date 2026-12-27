@@ -49,7 +49,7 @@ export async function run() {
       def: { v115: f("cam02", 11.5), v121: f("cam02", 12.1), v127: f("cam02", 12.7), v135: f("cam02", 13.5), v110: f("cam02", 11.0) },
       kitazawa: { v95: f("cam03", 9.5), v111: f("cam03", 11.1), v127: f("cam03", 12.7) },
       taro: { v105: f("cam14", 10.5), v116: f("cam14", 11.6), v127: f("cam14", 12.7) },
-      umena: f("cam09", 10.5), shibahashi: f("cam43", 10.5), nakamura: f("cam52", 10.5), nakamura116: f("cam52", 11.6), sakura: f("cam42", 10.5), sakura116: f("cam42", 11.6), koubara: f("cam55", 10.5), koubara116: f("cam55", 11.6), nakajima: f("cam54", 10.5), nakajima116: f("cam54", 11.6),
+      umena: f("cam09", 10.5), shibahashi: f("cam43", 10.5), nakamura: f("cam52", 10.5), nakamura116: f("cam52", 11.6), sakura: f("cam42", 10.5), sakura116: f("cam42", 11.6), koubara: f("cam55", 10.5), koubara116: f("cam55", 11.6), nakajima: f("cam54", 10.5), nakajima116: f("cam54", 11.6), nakajima1: f("cam53", 10.5), nakajima1_116: f("cam53", 11.6),
       nulls: [f("cam02", null), f("cam02", undefined), f("cam02", NaN), f("cam02", "12.0")],
       emptyOf: [d.batteryEmptyVoltageFor("cam02"), d.batteryEmptyVoltageFor("cam03"), d.batteryEmptyVoltageFor("cam41")]
     };
@@ -72,7 +72,8 @@ export async function run() {
   r.check("c2-j4 幸原山橋(cam55)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.koubara === 0 && bat.koubara116 === 50, [bat.koubara, bat.koubara116]);
   r.check("c2-k 数値以外はnull", bat.nulls.every((v) => v === null), bat.nulls);
   r.check("c2-j5 中島樋管3号(cam54)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.nakajima === 0 && bat.nakajima116 === 50, [bat.nakajima, bat.nakajima116]);
-  r.check("c2-l 下限の上書き表が8拠点(北沢・多呂・梅名2号・芝橋・中村橋・桜川・幸原山橋・中島樋管3号)", Object.keys(bat.override).length === 8, bat.override);
+  r.check("c2-j6 中島樋管1号(cam53)の下限も10.5V(10.5V=0% / 11.6V=50%)", bat.nakajima1 === 0 && bat.nakajima1_116 === 50, [bat.nakajima1, bat.nakajima1_116]);
+  r.check("c2-l 下限の上書き表が9拠点(北沢・多呂・梅名2号・芝橋・中村橋・桜川・幸原山橋・中島樋管1号・3号)", Object.keys(bat.override).length === 9, bat.override);
   r.check("c2-m Phase Q追加拠点(こも池)の下限は既定の11.5V", bat.emptyOf[2] === 11.5, bat.emptyOf);
 
   const mono = await page.evaluate(() => {

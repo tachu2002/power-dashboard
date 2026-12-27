@@ -977,9 +977,9 @@ export async function run() {
       (() => { const row = "2026-12-26T21:07:36+00:00,17,中郷第２樋管,solar,ok,正常,300,1,1,0.0,11543,5,10,-5,1,1,1,3.0,0.0,0.0";
         const o = M.parsePowerCsv("timestamp,id,name,source,status,detail,age_s,pv_mv,pv_ma,pv_w,bat_mv,bat_charge_ma,bat_discharge_ma,bat_net_ma,ld1_ma,ld2_ma,ld3_ma,load_w,gen_wh_today,load_wh_today\n" + row);
         return o.length === 1 && o[0].ageS === 300; })());
-    r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/桜川/幸原山橋/中島樋管3号10.5V・中村橋は既定11.5V)",
+    r.check("s23-m 下限の表がindex.htmlと同じ(既定11.5V・北沢9.5V・多呂/梅名2号/芝橋/桜川/中村橋/幸原山橋/中島樋管1号・3号10.5V)",
       M.batteryFloorVoltage("cam11") === 11.5 && M.batteryFloorVoltage("cam03") === 9.5
-      && ["cam14", "cam09", "cam43", "cam52", "cam42", "cam55", "cam54"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
+      && ["cam14", "cam09", "cam43", "cam52", "cam42", "cam55", "cam54", "cam53"].every((id) => M.batteryFloorVoltage(id) === 10.5), M.BATTERY_FLOOR_OVERRIDE_V);
     r.check("s23-p 天気で全拠点が一緒に上下しても倍率は変わらない(曇りの日0.3V・晴れの日0.8Vでも、同じ拠点は同じ倍率)",
       D("fast").drop.days.length === 5 && D("fast").drop.days.every((x) => x.ratio === 1.6) && D("fast").drop.days.some((x) => x.fleetV < 0.5) === false, D("fast").drop);
   }
