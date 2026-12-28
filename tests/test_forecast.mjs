@@ -1681,10 +1681,11 @@ export async function run() {
     if (!o) return null;
     const next = o.series.filter((p) => p.t - now < 24 * 3600000);
     return { src: o.socSource, max: Math.max(...next.map((p) => p.v)), min: Math.min(...next.map((p) => p.v)),
-      peakHour: jh(next.reduce((a, b) => (b.v > a.v ? b : a)).t) };
+      peakHour: jh(next.reduce((a, b) => (b.v > a.v ? b : a)).t),
+      lastStepMin: (o.series[o.series.length - 1].t - o.series[o.series.length - 2].t) / 60000 };
   });
   r.check("f12-r 直近24時間の実測がそろう拠点は、その波形(午後の山・夜のゆるい下がり)を予測にする",
-    wave && wave.src === "wave" && wave.max > 11.7 && wave.min > 11.3 && Math.abs(wave.peakHour - 14) < 1, wave);
+    wave && wave.src === "wave" && wave.max > 11.7 && wave.min > 11.3 && Math.abs(wave.peakHour - 14) < 1 && wave.lastStepMin === 10, wave);
 
   r.check("f7-r ページ例外にはならない", page3.errMsgs().length === 0, page3.errMsgs());
   await page3.close();
