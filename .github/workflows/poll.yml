@@ -71,7 +71,7 @@ jobs:
             echo "mainに画像の実体はありません"
           fi
 
-      - name: 10分ごとに取得し続ける（画像は20分ごと）
+      - name: 10分ごとに取得し続ける（画像の保存は20分ごと・画像時間の読み取りは10分ごと）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -96,10 +96,8 @@ jobs:
             echo "===== ${i}回目 $(date -u +'%Y-%m-%dT%H:%M:%SZ') (画像: $([ "$SKIP_IMAGES" = "0" ] && echo あり || echo なし) / matsuhisa: $([ "$SKIP_MATSUHISA" = "0" ] && echo あり || echo なし)) ====="
             node scripts/poll.mjs || echo "データ取得でエラーが出ましたが続行します"
 
-            # 画像の上端の時刻(カメラの時計)を、ハイビジョン画像から読み取る(画像と同じ20分ごと)
-            if [ "$SKIP_IMAGES" = "0" ]; then
-              node scripts/imgtime.mjs || echo "画像時間の読み取りでエラーが出ましたが続行します"
-            fi
+            # 画像の上端の時刻(カメラの時計)を、ハイビジョン画像から読み取る(毎回=10分ごと)
+            node scripts/imgtime.mjs || echo "画像時間の読み取りでエラーが出ましたが続行します"
 
             if [ "$SKIP_IMAGES" = "0" ]; then
               bash scripts/publish-images.sh "$REMOTE" || echo "imagesブランチへの反映に失敗しましたが続行します"
