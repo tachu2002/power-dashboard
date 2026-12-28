@@ -452,9 +452,16 @@
   .mini-stats .site-thumb:hover { opacity: 1; }
   /* 右列: 「画像時間」(読み取った最新画像の上端に写っている時刻) と拠点画像を縦に並べる。
      画像時間は、右上の「最終更新」と画像のすき間に出る。 */
-  .mini-stats .thumb-col { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; max-width: 116px; }
-  .mini-stats .thumb-col .site-thumb { max-width: 116px; }
+  /* 余白を詰めて画像を大きく表示する(カードの大きさは変えない)。 */
+  .mini-stats .thumb-col { grid-column: 3; grid-row: 1 / span 2; justify-self: stretch; align-self: center;
+    display: flex; flex-flow: row wrap; justify-content: flex-end; align-items: center; gap: 2px 4px;
+    min-width: 0; margin: 0 -6px 0 -4px; }
+  .mini-stats .thumb-col .site-thumb { width: 100%; max-width: 164px; max-height: 92px; object-fit: contain; }
+  /* 画像の上端に写っている時刻を、そのまま切り抜いて表示する */
+  .osd-crop { flex: 0 1 116px; min-width: 0; aspect-ratio: 200 / 34; overflow: hidden; border-radius: 3px; background: #000; }
+  .osd-crop[hidden] { display: none; }
+  .osd-crop img { display: block; width: 960%; max-width: none; height: auto; }
+  .osd-crop.stale { outline: 2px solid var(--critical, #d03b3b); animation: imgTimeBlink 1s ease-in-out infinite; }
   .img-time { font-size: 10px; line-height: 1.3; color: var(--text-secondary); font-variant-numeric: tabular-nums;
     white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   /* 読み取り中 = スケルトン(薄い帯が左から右へ流れる) */
@@ -468,7 +475,7 @@
   @keyframes imgTimeFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes imgTimeBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) {
-    .img-time.reading, .img-time.fresh, .img-time.stale { animation: none; }
+    .img-time.reading, .img-time.fresh, .img-time.stale, .osd-crop.stale { animation: none; }
   }
   /* 水位変化グラフ一覧: 各カードの右上に拠点のカメラ映像を置く(電源監視のサムネイルと同じ見せ方)。
      タイトル・現在水位は左側の列に積み、画像は右側で上端を揃える。 */
@@ -3960,6 +3967,9 @@
     var thumbCol = el2("div", { class: "thumb-col" });
     var imgTimeEl = el2("div", { class: "img-time", title: "最新の画像の上端に写っている時刻を読み取って表示します" }, "画像時間 —");
     thumbCol.appendChild(imgTimeEl);
+    var osdCrop = el2("div", { class: "osd-crop" }, '<img alt="画像に写っている時刻" referrerpolicy="no-referrer">');
+    osdCrop.hidden = true;
+    thumbCol.appendChild(osdCrop);
     mini.appendChild(thumbCol);
     card.appendChild(mini);
 
@@ -3999,6 +4009,7 @@
     s.relayDailyEl = relayDailyEl;
     renderRelayStatus(site);
     s.thumbSlot = thumbCol;
+    s.osdCropEl = osdCrop;
     s.imgTimeEl = imgTimeEl;
     s.thumbEl = null;
   });
@@ -4273,6 +4284,39 @@
     slot.appendChild(img);
     return img;
   }
+  // 時刻の文字が始まる位置(1920x1080の画像内)。自動取得が読んだ位置があればそちらを使う。
+  var OSD_POS = {
+    cam01: [1232, 5], cam02: [935, 5], cam03: [1063, 5], cam04: [1184, 5], cam08: [1503, 6], cam09: [1481, 6],
+    cam12: [1120, 7], cam13: [1199, 7], cam14: [975, 5], cam36: [959, 5], cam40: [1127, 7], cam42: [1544, 5],
+    cam43: [1519, 5], cam46: [1247, 5], cam47: [1015, 5], cam52: [1224, 29], cam53: [1416, 6], cam54: [1623, 5], cam55: [1625, 5]
+  };
+  function osdPosOf(site) {
+    var s = siteStates[site.id];
+    return (s && s.imgTime && s.imgTime.osd) || OSD_POS[site.id] || null;
+  }
+  // 切り抜き枠の中で、画像を時刻の位置へずらす(%はどちらも枠の幅が基準)。
+  function placeOsdCrop(site) {
+    var s = siteStates[site.id];
+    if (!s || !s.osdCropEl) return;
+    var img = s.osdCropEl.querySelector("img"), pos = osdPosOf(site);
+    var ok = !!(pos && s.osdLoaded);
+    s.osdCropEl.hidden = !ok;
+    if (!ok) return;
+    img.style.marginLeft = (-(pos[0] - 4) / 200 * 100) + "%";
+    img.style.marginTop = (-Math.max(0, pos[1] - 2) / 200 * 100) + "%";
+  }
+  // 拠点画像と同じURLを使うので、表示される時刻は必ずその画像のもの(読み取りは介さない)。
+  function updateOsdCrop(site, src) {
+    var s = siteStates[site.id];
+    if (!s || !s.osdCropEl) return;
+    var img = s.osdCropEl.querySelector("img");
+    img.onload = function () {
+      s.osdLoaded = img.naturalWidth === 1920;     // 「IPカメラ未接続」の画像(1280px)などは出さない
+      renderImgTime(site);
+    };
+    img.onerror = function () { s.osdLoaded = false; renderImgTime(site); };
+    img.src = src;
+  }
   function updateSiteImage(site, imageUrl) {
     var s = siteStates[site.id];
     if (!imageUrl) return;
@@ -4280,6 +4324,7 @@
     if (site.hasPower && s.powerCardEl && s.thumbSlot) {
       s.thumbEl = ensureSiteThumb(site, s.thumbSlot, s.thumbEl, function () { s.thumbEl = null; }, imageUrl);
       s.thumbEl.src = src;
+      updateOsdCrop(site, src);
       scheduleImageTimeRead(site, imageUrl);
     }
     // 水位変化グラフ一覧のカード右上にも同じ映像を出す。
@@ -4449,7 +4494,8 @@
       // 同じ画像が続いている時間(画像が更新されていない=カメラ停止の疑い)。時刻が読めない拠点も判定できる。
       var same = typeof e.sameSinceMs === "number" ? e.sameSinceMs : null;
       var base = { source: "server", refMs: e.readAtMs, sameSinceMs: same,
-        seenMs: typeof e.hashSeenMs === "number" ? e.hashSeenMs : e.readAtMs };   // 画像を実際に取得して確かめた最後の時刻
+        seenMs: typeof e.hashSeenMs === "number" ? e.hashSeenMs : e.readAtMs,   // 画像を実際に取得して確かめた最後の時刻
+        osd: Array.isArray(e.osd) ? e.osd : null };
       // 1回しか一致しない読み取りは、誤読の恐れがあるので時刻は表示しない
       if (typeof e.imageMs !== "number" || !e.confirmed) return Object.assign({ ms: null }, base);
       return Object.assign({ ms: e.imageMs, confirmed: true, votes: e.votes || 0 }, base);
@@ -4514,6 +4560,15 @@
       if (stale) cls += " stale";
       if (st.fresh) { cls += " fresh"; st.fresh = false; }
     }
+    // 時刻の切り抜きを出しているときは、文字は短い見出しと警告だけにする
+    placeOsdCrop(site);
+    if (s.osdCropEl && !s.osdCropEl.hidden) {
+      var alert = cls.indexOf(" stale") >= 0;
+      cls = "img-time" + (alert ? " stale" : "");
+      text = !alert ? "画像" : (text.indexOf("画像停止") >= 0 ? "⚠停止" : "⚠遅れ");
+      s.osdCropEl.className = "osd-crop" + (alert ? " stale" : "");
+      s.osdCropEl.title = title;
+    }
     if (el.textContent !== text) el.textContent = text;
     el.className = cls; el.title = title;
   }
@@ -4529,9 +4584,9 @@
       return Promise.resolve().then(function () { return imgTimeReader(site, imageUrl); }).then(function (res) {
         if (seq !== s.imgTimeSeq) return;
         if (res && res.unchanged) return;
-        if (res && typeof res.ms !== "number" && typeof res.sameSinceMs === "number") { s.imgTime = { ms: null, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs }; }
+        if (res && typeof res.ms !== "number" && typeof res.sameSinceMs === "number") { s.imgTime = { ms: null, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs, osd: res.osd }; }
         else if (!res || typeof res.ms !== "number") { s.imgTime = { ms: null }; }
-        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs, fresh: true }; }
+        else { s.imgTime = { ms: res.ms, confirmed: !!res.confirmed, source: res.source, refMs: res.refMs, sameSinceMs: res.sameSinceMs, seenMs: res.seenMs, osd: res.osd, fresh: true }; }
       }).catch(function () { if (seq === s.imgTimeSeq) s.imgTime = { ms: null }; }).then(function () {
         if (seq !== s.imgTimeSeq) return;
         s.imgTimeBusy = false;
