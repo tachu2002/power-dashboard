@@ -461,7 +461,6 @@
   .osd-crop { flex: 0 1 116px; min-width: 0; aspect-ratio: 200 / 34; overflow: hidden; border-radius: 3px; background: #000; }
   .osd-crop[hidden] { display: none; }
   .osd-crop img { display: block; width: 960%; max-width: none; height: auto; }
-  .osd-crop.stale { outline: 2px solid var(--critical, #d03b3b); animation: imgTimeBlink 1s ease-in-out infinite; }
   .img-time { font-size: 10px; line-height: 1.3; color: var(--text-secondary); font-variant-numeric: tabular-nums;
     white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   /* 読み取り中 = スケルトン(薄い帯が左から右へ流れる) */
@@ -475,7 +474,7 @@
   @keyframes imgTimeFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes imgTimeBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) {
-    .img-time.reading, .img-time.fresh, .img-time.stale, .osd-crop.stale { animation: none; }
+    .img-time.reading, .img-time.fresh, .img-time.stale { animation: none; }
   }
   /* 水位変化グラフ一覧: 各カードの右上に拠点のカメラ映像を置く(電源監視のサムネイルと同じ見せ方)。
      タイトル・現在水位は左側の列に積み、画像は右側で上端を揃える。 */
@@ -4565,8 +4564,9 @@
     if (s.osdCropEl && !s.osdCropEl.hidden) {
       var alert = cls.indexOf(" stale") >= 0;
       cls = "img-time" + (alert ? " stale" : "");
-      text = !alert ? "画像" : (text.indexOf("画像停止") >= 0 ? "⚠停止" : "⚠遅れ");
-      s.osdCropEl.className = "osd-crop" + (alert ? " stale" : "");
+      // 警告は自動取得が確認した時点のもの。切り抜きは今の画像なので、いつの確認かを添える。
+      var at = st && typeof st.refMs === "number" ? fmtImgTime(st.refMs).replace(/^.* /, "").slice(0, 5) : "";
+      text = !alert ? "画像" : "⚠" + at + (text.indexOf("画像停止") >= 0 ? "停止" : "遅れ");
       s.osdCropEl.title = title;
     }
     if (el.textContent !== text) el.textContent = text;
