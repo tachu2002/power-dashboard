@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readOsdTime } from "./osdread.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_PATH = path.join(__dirname, "..", "data", "imgtime.json");
@@ -51,6 +52,21 @@ export function parseOverlayTimeMs(text, refMs) {
   let best = base;
   [-1, 1].forEach(function (k) { const c = base + k * 24 * HOUR_MS; if (Math.abs(c - refMs) < Math.abs(best - refMs)) best = c; });
   return best;
+}
+
+// 文字の形の照合で読む(1文字ごとに白黒が入れ替わる表示でも読める)。読めなければ null。
+const OSD_H = 80;
+async function readByGlyph(im, src, w, refMs) {
+  if (w !== 1920) return null;
+  const gray = await new Promise(function (resolve, reject) {
+    execFile(im, [src, "-crop", w + "x" + OSD_H + "+0+0", "+repage", "-colorspace", "Gray", "-depth", "8", "gray:-"],
+      { timeout: 30000, maxBuffer: 4 * 1024 * 1024, encoding: "buffer" }, function (err, out) { if (err) reject(err); else resolve(out); });
+  });
+  if (gray.length !== w * OSD_H) return null;
+  const r = readOsdTime(gray, w, OSD_H);
+  if (!r) return null;
+  const p2 = function (n) { return String(n).padStart(2, "0"); };
+  return parseOverlayTimeMs((r.date || "") + " " + p2(r.hh) + ":" + p2(r.mm) + ":" + p2(r.ss), refMs);
 }
 
 function run(cmd, args) {
@@ -96,6 +112,10 @@ export async function readSite(id, refMs) {
     const im = await imageMagick();
     const size = (await run(im === "magick" ? "magick" : "identify", im === "magick" ? ["identify", "-format", "%w %h", src] : ["-format", "%w %h", src])).trim().split(" ");
     const w = +size[0], h = +size[1];
+    try {
+      const g = await readByGlyph(im, src, w, refMs);
+      if (g !== null) return { ms: g, votes: 3, confirmed: true, method: "glyph" };
+    } catch (e) { /* 照合できないときは従来のOCRで読む */ }
     const stripH = process.env.IMGTIME_STRIP_MODE ? h : Math.max(16, Math.round(h * STRIP_RATIO));
     // 幅が小さい画像(640pxなど)は1920pxまで拡大して読む。1920pxならそのまま(文字の高さは約25〜30px)。
     const scale = w >= 1800 ? 100 : Math.round(1920 / w * 100);
