@@ -764,7 +764,7 @@ export async function run() {
   });
   r.check("p10-p 画像の時刻部分を切り抜いて表示し、文字は「画像」だけにする",
     !osd.ok.hidden && osd.ok.left === "-498%" && osd.ok.text === "画像", osd.ok);
-  r.check("p10-q 20分以上ずれたら切り抜きも赤枠にする", osd.late.text === "⚠遅れ" && osd.late.cls.indexOf("stale") >= 0, osd.late);
+  r.check("p10-q 20分以上ずれたら、いつの確認かを添えて警告する", /^⚠\d\d:\d\d遅れ$/.test(osd.late.text), osd.late);
   r.check("p10-r 画像がない・未接続のときは切り抜きを出さず文字表示", osd.off.hidden && /画像時間/.test(osd.off.text), osd.off);
   const fz = await pageIT.evaluate(async () => {
     const d = window.__dashboardDebug;
