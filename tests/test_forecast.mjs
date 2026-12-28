@@ -1668,6 +1668,24 @@ export async function run() {
   r.check("f12-q 下限で停止したあとは朝の発電開始で再開し、次の夜はまた消費で下がる",
     restart && restart.restartAt > restart.stopAt && restart.restartHour >= 5 && restart.restartHour <= 9 && restart.fall, restart);
 
+  const wave = await page3.evaluate(() => {
+    const d = window.__dashboardDebug;
+    const st = d.siteStates.cam11, keep = st.points;
+    const now = Date.now(), jh = (t) => ((t + 9 * 3600000) % 86400000) / 3600000;
+    // 夜は11.45V前後、14時だけ12.0Vまで上がる波形(中島樋管1号と同じ形)
+    const shape = (t) => { const h = jh(t); return 11.45 + 0.55 * Math.max(0, 1 - Math.abs(h - 14) / 2); };
+    st.points = [];
+    for (let t = now - 25 * 3600000; t <= now; t += 600000) st.points.push({ fetchedAt: new Date(t), bat: shape(t), pv: 1 });
+    const o = d.computeBatteryOutlook(d.SITE_CATALOG.cam11);
+    st.points = keep;
+    if (!o) return null;
+    const next = o.series.filter((p) => p.t - now < 24 * 3600000);
+    return { src: o.socSource, max: Math.max(...next.map((p) => p.v)), min: Math.min(...next.map((p) => p.v)),
+      peakHour: jh(next.reduce((a, b) => (b.v > a.v ? b : a)).t) };
+  });
+  r.check("f12-r 直近24時間の実測がそろう拠点は、その波形(午後の山・夜のゆるい下がり)を予測にする",
+    wave && wave.src === "wave" && wave.max > 11.7 && wave.min > 11.3 && Math.abs(wave.peakHour - 14) < 1, wave);
+
   r.check("f7-r ページ例外にはならない", page3.errMsgs().length === 0, page3.errMsgs());
   await page3.close();
 
