@@ -2133,6 +2133,9 @@
       return "現在の残量 " + o.siteSocNow + "%（下限 " + o.reserveV.toFixed(2) + "V を0%・12.70V を100%として、実測の電圧から）\n" +
         "電圧の予測: 直近24時間の実測の波形(10分ごと)を繰り返し、天気予報の日射がこの24時間より少ない日は、" +
         "充電の山と夜の水準を下げています。\n" +
+        "天気の反映(気象庁の予報と日射予報の悪い方): " + (o.weatherDays || []).map(function (d) {
+          return d.date.slice(5).replace("-", "/") + " " + (jmaWeatherName(d.code) || "日射予報") + " " + Math.round(Math.min(1, d.ratio) * 100) + "%";
+        }).join("／") + "\n" +
         (o.sunrise ? "日の出 " + fmtOutlookWhen(o.sunrise).replace(/^今日 /, "") +
           "／日の入り " + fmtOutlookWhen(o.sunset).replace(/^今日 /, "") + "\n" : "") +
         "新しい実測が届くたびに計算し直しています。";
@@ -6371,6 +6374,60 @@
       return true;
     } catch (e) { return false; }
   }
+  /* --- 気象庁の予報(静岡県の週間予報＋東部の3日予報) ---
+     Open-Meteoの日射は、気象庁が「曇一時雨」とする日でも晴れとほぼ同じになることがある
+     (12/31・1/1: 雨は夜だけ、日中の日射は晴れ並み)。日ごとの天気は気象庁も見て、悪い方に合わせる。 */
+  var JMA_FORECAST_URL = "https://www.jma.go.jp/bosai/forecast/data/forecast/220000.json";
+  var jmaDayCodes = {};                     // { "2026-12-31": "202" }
+  function parseJmaForecast(json) {
+    var out = {};
+    var put = function (report, code) {
+      var ts = report && report.timeSeries && report.timeSeries[0];
+      if (!ts) return;
+      var area = (ts.areas || []).filter(function (a) { return a.area && a.area.code === code; })[0];
+      if (!area || !area.weatherCodes) return;
+      ts.timeDefines.forEach(function (d, i) {
+        if (area.weatherCodes[i]) out[String(d).slice(0, 10)] = String(area.weatherCodes[i]);
+      });
+    };
+    put(json && json[1], "220000");         // 週間(静岡県)
+    put(json && json[0], "220030");         // 直近3日は東部の予報を優先
+    return out;
+  }
+  // 天気コード→晴れの日を1とした発電の目安
+  function jmaSunFactor(code) {
+    var c = Number(code);
+    if (!c) return null;
+    if (c >= 400) return 0.15;
+    if (c >= 300) return (c === 301 || c === 311) ? 0.3 : 0.15;
+    if (c >= 200) return (c === 201 || c === 209 || c === 210 || c === 211) ? 0.55 : (c === 200 ? 0.35 : 0.3);
+    if (c === 100) return 1;
+    return (c === 101 || c === 110 || c === 111) ? 0.8 : 0.7;
+  }
+  function jmaWeatherName(code) {
+    var f = jmaSunFactor(code), c = Number(code);
+    if (f === null) return "";
+    return c >= 400 ? "雪" : c >= 300 ? "雨" : c >= 200 ? (f === 0.55 ? "曇時々晴" : f === 0.35 ? "曇" : "曇一時雨")
+      : c === 100 ? "晴" : f === 0.8 ? "晴時々曇" : "晴一時雨";
+  }
+  function loadJmaForecast() {
+    return fetch(JMA_FORECAST_URL, { cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function (json) {
+        var codes = parseJmaForecast(json);
+        if (!Object.keys(codes).length) return 0;
+        jmaDayCodes = codes;
+        predictionCache = {};
+        outlookCache = {};
+        refreshAllPredictionCharts();
+        refreshAllBatteryHealth();
+        return Object.keys(codes).length;
+      })
+      .catch(function (err) {
+        console.warn("気象庁の予報を取得できませんでした:", err && err.message ? err.message : err);
+        return 0;
+      });
+  }
   function loadForecastHourly() {
     return fetch(FORECAST_API_URL, { cache: "no-store" })
       .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
@@ -7232,18 +7289,32 @@
       }
       return list[list.length - 1].v;
     };
-    return { at: at, list: list, lastV: list[list.length - 1].v };
+    return { at: at, end: nowMs, lastV: list[list.length - 1].v };
   }
-  function waveForecast(ref, lat, lon, cloud, nowMs, floorV) {
+  function jstDateKey(t) { return new Date(t + 9 * HOUR_MS).toISOString().slice(0, 10); }
+  function waveForecast(points, siteId, lat, lon, cloud, nowMs, floorV) {
     var DAY = 24 * HOUR_MS;
+    var latest = waveReference(points, siteId, nowMs);
+    if (!latest) return null;
     var daySum = function (from) {
       var sum = 0;
       for (var h = 0; h < 24; h++) sum += radiationAt(lat, lon, from + (h + 0.5) * HOUR_MS, cloud);
       return sum;
     };
+    var dateStart = function (t) { return Math.floor((t + 9 * HOUR_MS) / DAY) * DAY - 9 * HOUR_MS; };
+    var maxSum = 0;
+    for (var m = -1; m <= 7; m++) maxSum = Math.max(maxSum, daySum(dateStart(nowMs) + m * DAY));
+    // 手本は直近24時間。曇り・雨だったときは、その前の晴れた24時間(あれば)を手本にする
+    var ref = latest, refSum = daySum(nowMs - DAY);
+    for (var back = 1; back <= 2 && refSum < 0.7 * maxSum; back++) {
+      var older = waveReference(points, siteId, nowMs - back * DAY);
+      var olderSum = daySum(nowMs - (back + 1) * DAY);
+      if (older && olderSum >= 0.7 * maxSum) { ref = older; refSum = olderSum; }
+    }
+    var refClear = maxSum > 0 ? Math.max(0.3, Math.min(1, refSum / maxSum)) : 1;
     // 夜(日射なし)の一番高い値=充電の無い状態の電圧、一番低い値との差=一晩で下がる量
     var night = [], all = [];
-    for (var t = nowMs - DAY; t <= nowMs; t += OUTLOOK_STEP_MS) {
+    for (var t = ref.end - DAY; t <= ref.end; t += OUTLOOK_STEP_MS) {
       var v0 = ref.at(t);
       all.push(v0);
       if (radiationAt(lat, lon, t, cloud) <= 0) night.push(v0);
@@ -7251,28 +7322,39 @@
     var low = Math.min.apply(null, all);
     var rest = night.length ? Math.max.apply(null, night) : low;
     var drop = Math.max(0.05, rest - low);
-    var refSum = daySum(nowMs - DAY);
-    var offset = ref.lastV - ref.at(nowMs - DAY);
-    var days = [{ shift: 0 }];
+    var offset = latest.lastV - ref.at(ref.end - DAY + ((nowMs - ref.end) % DAY + DAY) % DAY);
+    // 手本が古いとき、いま低くなっているぶんは晴れの日に戻していく(すぐには戻さない)
+    var shift0 = ref === latest ? 0 : Math.max(floorV - rest, Math.min(0, offset));
+    var fadeFrom = ref === latest ? offset : Math.max(0, offset);
+    var today = dateStart(nowMs);
+    var days = [{ shift: shift0, ratio: 1 }];
     var day = function (n) {
       while (days.length <= n) {
-        var i = days.length;
-        var ratio = refSum > 0 ? Math.min(1.2, daySum(nowMs + (i - 1) * DAY) / refSum) : 1;
-        var shift = Math.max(floorV - rest, Math.min(0, days[i - 1].shift + drop * (ratio - 1)));
-        days.push({ shift: shift, ratio: ratio });
+        var i = days.length, from = today + i * DAY;
+        var ratio = refSum > 0 ? daySum(from) / refSum : 1;
+        var code = jmaDayCodes[jstDateKey(from)];
+        var f = jmaSunFactor(code);
+        if (f !== null) ratio = Math.min(ratio, f / refClear);
+        ratio = Math.min(1.2, ratio);
+        var prev = days[i - 1].shift;
+        // 日射が少ない日は一晩の下がりぶんに応じて水準が下がり、晴れた日は不足の半分を取り戻す
+        var shift = ratio < 0.9 ? Math.max(floorV - rest, prev + drop * (ratio - 1)) : prev * 0.5;
+        days.push({ shift: shift, ratio: ratio, code: code || null, date: jstDateKey(from) });
       }
       return days[n];
     };
     return {
-      rest: rest, low: low,
+      rest: rest, low: low, lastV: latest.lastV,
+      days: function () { var out = []; for (var i = 1; i <= 6; i++) out.push(day(i)); return out; },
       // t の時刻の電圧(v)と、充電の持ち上がりを除いた電圧(restV)
       at: function (t) {
-        var n = Math.max(1, Math.ceil((t - nowMs) / DAY));
-        var v = ref.at(t - n * DAY);
-        var d = day(n), prev = day(n - 1);
-        var shift = prev.shift + (d.shift - prev.shift) * (t - nowMs - (n - 1) * DAY) / DAY;
+        var v = ref.at(t - Math.max(1, Math.ceil((t - ref.end) / DAY)) * DAY);
+        var n = Math.round((dateStart(t) - today) / DAY);
+        var d = day(n), prevShift = n > 0 ? day(n - 1).shift : d.shift;
+        var hour = (t - dateStart(t)) / HOUR_MS;
+        var shift = prevShift + (d.shift - prevShift) * Math.max(0, Math.min(1, (hour - 7) / 10));
         var bump = Math.max(0, v - rest);
-        var fade = offset * Math.max(0, 1 - (t - nowMs) / WAVE_OFFSET_FADE_MS);
+        var fade = fadeFrom * Math.max(0, 1 - (t - nowMs) / WAVE_OFFSET_FADE_MS);
         v = v - bump * Math.max(0, 1 - d.ratio) + shift + fade;
         return { v: v, restV: Math.min(v, rest + shift + fade) };
       }
@@ -7366,11 +7448,10 @@
 
     // --- 先の見通し ---
     var cloud = cloudFactorFromForecast(lat, lon, nowMs);
-    var ref = cur.swap ? null : waveReference(s.points, site.id, nowMs);
-    var wave = ref ? waveForecast(ref, lat, lon, cloud, nowMs, reserveV) : null;
+    var wave = cur.swap ? null : waveForecast(s.points, site.id, lat, lon, cloud, nowMs, reserveV);
     if (wave) {
       // いまの残量も実測の電圧から(充電中の持ち上がりは夜の水準で頭打ちにする)
-      socNow = Math.max(DEEP_DISCHARGE_PCT, Math.min(100, socFromVoltage(Math.min(ref.lastV, wave.rest))));
+      socNow = Math.max(DEEP_DISCHARGE_PCT, Math.min(100, socFromVoltage(Math.min(wave.lastV, wave.rest))));
       soc = socNow;
       socSource = "wave";
     }
@@ -7439,6 +7520,7 @@
       nightCapacityNights: nightCap ? nightCap.nights : null,
       liftNowV: Math.round(liftNow * 100) / 100,
       minSocPct: Math.round(minSoc), minSocAt: minSocAt, balWhToday: today ? today.balWh : null,
+      weatherDays: wave ? wave.days() : null,
       hoursToReserve: hoursToReserve, stopAt: stopAt, restartAt: restartAt, cloudFactor: Math.round(cloud * 100) / 100,
       loadFromRecentNight: recentLoadW !== null, pvCoef: Math.round(k * 1000) / 1000, loadW: Math.round(loadW * 100) / 100,
       sunrise: sun.sunrise, sunset: sun.sunset, series: series
@@ -8302,6 +8384,8 @@
   restoreForecastCache();
   loadForecastHourly();
   setInterval(loadForecastHourly, FORECAST_REFRESH_MS);
+  loadJmaForecast();
+  setInterval(loadJmaForecast, FORECAST_REFRESH_MS);
   // 日付(JST)が変わったら、1時間の更新を待たずに予報を取り直して予測を作り直す。
   var forecastJstDay = toJstParts(new Date()).day;
   setInterval(function () {
@@ -8400,7 +8484,7 @@
     waterDeltaColorVar: waterDeltaColorVar, fmtElapsedShort: fmtElapsedShort,
     updateGraphlistDelta: updateGraphlistDelta, WATER_DELTA_EPSILON_M: WATER_DELTA_EPSILON_M,
     buildGraphlistChartData: buildGraphlistChartData, refreshGraphlistCard: refreshGraphlistCard,
-    loadForecastHourly: loadForecastHourly, FORECAST_RETRY_MS: FORECAST_RETRY_MS, restoreForecastCache: restoreForecastCache, FORECAST_CACHE_KEY: FORECAST_CACHE_KEY, parseLocalHour: parseLocalHour,
+    loadForecastHourly: loadForecastHourly, loadJmaForecast: loadJmaForecast, jmaSunFactor: jmaSunFactor, FORECAST_RETRY_MS: FORECAST_RETRY_MS, restoreForecastCache: restoreForecastCache, FORECAST_CACHE_KEY: FORECAST_CACHE_KEY, parseLocalHour: parseLocalHour,
     getForecastState: function () { return forecastState; },
     predictWaterSeries: predictWaterSeries, predictBatterySeries: predictBatterySeries,
     predictPvSeries: predictPvSeries, cachedPrediction: cachedPrediction,
