@@ -650,7 +650,7 @@ function fitLine(points) {
  * 20分を超えて間が空いた2点は、途中が0Vでつながっている場合だけ比べる。 */
 // 日次集計の「当日の載せ替え検出」の版。2 = 電池切れで負荷が切れた形を交換とみなさない。
 // これより古い版で集計した日は取り直す(負荷切れを交換と誤判定したまま残っているため)。
-const SWAP_CHECK_VERSION = 3;
+const SWAP_CHECK_VERSION = 4;
 /* 版3(2026-10-28): 充電中の電圧の段を交換とみなさない。
    10月の5分データでは、昼の充電中に 13.3V→14.3V のような跳ね(充電制御が吸収充電へ移る段)が
    発電の増えないまま起き、北沢 1拠点で15回など「交換」が大量に記録されていた。
@@ -663,6 +663,30 @@ const SWAP_MAX_PV_RISE_W = 1;
 const SWAP_NORMAL_GAP_MS = 20 * 60 * 1000;
 const SWAP_WORK_GAP_MS = 3 * 60 * 60 * 1000;
 const SWAP_MIN_VALID_V = 5;
+/* 版4(2026-12-28): 曇り・雨のときの急上昇だけを交換とみなす(利用者の指定)。晴れていれば充電で上がる。
+   空模様は全拠点の実際の発電で判定する: 拠点ごとの平均発電の中央値が SUNNY_PV_W 以上なら晴れ。
+   判定できる拠点が SKY_MIN_SITES 未満なら「分からない」(null)。 */
+const SUNNY_PV_W = 10;
+const SKY_MIN_SITES = 5;
+function fleetPvMedian(rows, fromMs, toMs) {
+  const sum = {};
+  rows.forEach(function (r) {
+    const t = r.fetchedAt.getTime();
+    if (t < fromMs || t > toMs || typeof r.pv !== "number" || !r.siteId) return;
+    const e = sum[r.siteId] || (sum[r.siteId] = [0, 0]);
+    e[0] += r.pv; e[1]++;
+  });
+  const v = Object.keys(sum).map(function (id) { return sum[id][0] / sum[id][1]; });
+  return v.length >= SKY_MIN_SITES ? medianOf(v) : null;
+}
+function jstDayStartMs(ms) { return Math.floor((ms + 9 * 3600000) / 86400000) * 86400000 - 9 * 3600000; }
+// その時刻が晴れだったか。9〜15時は前後1時間、それ以外はその日の9〜15時で見る。分からなければ false。
+function sunnyAt(rows, ms) {
+  const d = jstDayStartMs(ms), h = (ms - d) / 3600000;
+  const m = h >= 9 && h < 15 ? fleetPvMedian(rows, ms - 3600000, ms + 3600000)
+    : fleetPvMedian(rows, d + 9 * 3600000, d + 15 * 3600000);
+  return m !== null && m >= SUNNY_PV_W;
+}
 // 電池切れで負荷が切れた(カメラ等が止まった)ときも、電流が止まったぶん電圧が跳ね上がるので、
 // 交換と見分ける必要がある(多呂樋管 9/30 4:34: 10.546V→11.319V、負荷 15.3W→2.0W)。
 // 交換なら機器は動き続けるが、負荷が切れると消費がほぼ止まったままになる。
@@ -682,7 +706,7 @@ function loadCollapsedAt(list, i, loadBefore) {
   }
   return seen > 0;
 }
-function findIntradaySwap(rows) {
+function findIntradaySwap(rows, fleetRows) {
   let found = null, prev = null, sawDropout = false;
   rows.forEach(function (p, idx) {
     if (typeof p.bat !== "number") return;
@@ -694,7 +718,8 @@ function findIntradaySwap(rows) {
       const pvB = typeof p.pv === "number" ? p.pv : 0;
       if (gapOk && p.bat - prev.bat >= SWAP_STEP_V && pvB - pvA <= SWAP_MAX_PV_RISE_W
         && prev.bat < SWAP_MAX_BEFORE_V && p.bat <= SWAP_MAX_AFTER_V
-        && !loadCollapsedAt(rows, idx, prev.loadW)) {
+        && !loadCollapsedAt(rows, idx, prev.loadW)
+        && !sunnyAt(fleetRows || rows, p.fetchedAt.getTime())) {
         found = { at: p.fetchedAt.toISOString(), vBefore: prev.bat, vAfter: p.bat };
       }
     }
@@ -811,10 +836,16 @@ function summarizePowerDay(rows) {
     const bal = (last && typeof last.genWh === "number" && typeof last.useWh === "number")
       ? last.genWh - last.useWh : null;
     const r3 = function (x) { return Math.round(x * 1000) / 1000; };
-    const swap = findIntradaySwap(seg);
+    const swap = findIntradaySwap(seg, rows);
     out[id] = {
       // その日のうちにバッテリーを載せ替えた時刻(5分データの電圧の跳ねから)。無ければ付けない。
       swapChecked: SWAP_CHECK_VERSION,
+      // その日の9〜15時の空模様(全拠点の発電の中央値[W])。日次の段差による交換の判定に使う
+      skyW: (function () {
+        const d0 = jstDayStartMs(seg[0].fetchedAt.getTime());
+        const m = fleetPvMedian(rows, d0 + 9 * 3600000, d0 + 15 * 3600000);
+        return m === null ? undefined : r3(m);
+      })(),
       swapAt: swap ? swap.at : undefined,
       swapVBefore: swap ? r3(swap.vBefore) : undefined,
       swapVAfter: swap ? r3(swap.vAfter) : undefined,
@@ -1075,7 +1106,8 @@ function detectBatterySwaps(series) {
     const a = series[i], b = series[i + 1];
     if ((Date.parse(b.day) - Date.parse(a.day)) !== 86400000) continue;
     if (typeof a.d.v0 !== "number" || typeof b.d.v0 !== "number" || typeof a.d.balWh !== "number") continue;
-    pairs.push({ day: b.day, at: i + 1, x: a.d.balWh, y: b.d.v0 - a.d.v0, v: b.d.v0 });
+    if (typeof a.d.skyW === "number" && a.d.skyW >= SUNNY_PV_W) a.sunny = true;
+    pairs.push({ sunny: !!a.sunny, day: b.day, at: i + 1, x: a.d.balWh, y: b.d.v0 - a.d.v0, v: b.d.v0 });
   }
   if (pairs.length < BATTERY_MIN_DAYS) return [];
   const fit = fitLine(pairs);
@@ -1095,6 +1127,7 @@ function detectBatterySwaps(series) {
   const hits = [];
   pairs.forEach(function (p, i) {
     if (!(res[i] > thr) || p.x > BATTERY_SWAP_MAX_BAL_WH) return;
+    if (p.sunny) return;                       // 晴れた日の上昇は充電とみなす
     const after = v0sIn(p.at, p.at + BATTERY_SWAP_LEVEL_DAYS);
     const before = v0sIn(p.at - BATTERY_SWAP_LEVEL_DAYS, p.at);
     if (after.length < BATTERY_SWAP_CONFIRM_DAYS || !before.length) return;   // まだ続くか分からない
