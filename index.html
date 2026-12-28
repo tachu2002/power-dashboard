@@ -7317,7 +7317,8 @@
     for (var t = ref.end - DAY; t <= ref.end; t += OUTLOOK_STEP_MS) {
       var v0 = ref.at(t);
       all.push(v0);
-      if (radiationAt(lat, lon, t, cloud) <= 0) night.push(v0);
+      // 日が沈んで3時間以上たった電圧(充電直後の浮きが抜けたもの)
+      if (radiationAt(lat, lon, t, cloud) <= 0 && radiationAt(lat, lon, t - 3 * HOUR_MS, cloud) <= 0) night.push(v0);
     }
     var low = Math.min.apply(null, all);
     var rest = night.length ? Math.max.apply(null, night) : low;
@@ -7337,8 +7338,8 @@
         if (f !== null) ratio = Math.min(ratio, f / refClear);
         ratio = Math.min(1.2, ratio);
         var prev = days[i - 1].shift;
-        // 日射が少ない日は一晩の下がりぶんに応じて水準が下がり、晴れた日は不足の半分を取り戻す
-        var shift = ratio < 0.9 ? Math.max(floorV - rest, prev + drop * (ratio - 1)) : prev * 0.5;
+        // 曇り・雨の日は一晩の下がりぶんに応じて水準が下がり、晴れ(時々曇を含む)の日は不足の半分を取り戻す
+        var shift = ratio < 0.75 ? Math.max(floorV - rest, prev + drop * (ratio - 1)) : prev * 0.5;
         days.push({ shift: shift, ratio: ratio, code: code || null, date: jstDateKey(from) });
       }
       return days[n];
