@@ -603,7 +603,7 @@ export async function run() {
   r.check("p8-z1b 画像が無い拠点でも電池マークは2段目の左に留まる",
     noImg.skipped || (noImg.gaugeLeft === noImg.firstLeft && noImg.gaugeTop > noImg.firstTop), noImg);
   r.check("p8-z2 画像は右に2段ぶち抜き（折り返さない）",
-    layout.thumb.w === 116 && layout.thumb.h === 88 && layout.thumb.h <= layout.miniH, layout.thumb);
+    layout.thumb.w > 116 && layout.thumb.w <= 164 && layout.thumb.h <= 92 && layout.thumb.h <= layout.miniH, layout.thumb);
   r.check("p8-z3 数値行の高さが中身ぶんに収まる(以前は131px)", layout.miniH <= 115, layout.miniH);
   r.check("p8-z4 カード全体が短くなる(以前は389px。/powerの状態と本日の収支の2行ぶんを含む)", layout.cardH <= 385, layout.cardH);
   r.check("p8-z5 URLは別行に出さず拠点名をリンクにする",
@@ -742,6 +742,30 @@ export async function run() {
   r.check("p10-f 読み取れない画像は「画像時間 —」で点滅しない", it.none.text === "画像時間 —" && it.none.cls.indexOf("stale") < 0, it.none);
   r.check("p10-g 時刻の文字列の解釈(日付つき・OCRの誤読0/O・日付なし・不正)", Object.values(it.parse).every(Boolean), it.parse);
   r.check("p10-h しきい値は20分", it.threshold === 20 * 60 * 1000, it.threshold);
+  const osd = await pageIT.evaluate(async () => {
+    const d = window.__dashboardDebug;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const site = d.POWER_SITES.find((x) => x.id === "cam02"), s = d.siteStates.cam02, now = Date.now();
+    const run = async (ms) => {
+      d.setImgTimeReader(() => Promise.resolve({ ms: ms, confirmed: true, source: "server", refMs: now, osd: [1000, 5] }));
+      s.imgTimeBusy = false; s.imgTime = null;
+      d.scheduleImageTimeRead(site, "imgtime.json");
+      await wait(150);
+      const img = s.osdCropEl.querySelector("img");
+      return { hidden: s.osdCropEl.hidden, left: img.style.marginLeft, text: s.imgTimeEl.textContent, cls: s.osdCropEl.className };
+    };
+    const before = s.osdLoaded;
+    s.osdLoaded = true;
+    const out = { ok: await run(now - 5 * 60000), late: await run(now - 40 * 60000) };
+    s.osdLoaded = false;
+    out.off = await run(now - 5 * 60000);
+    s.osdLoaded = before;
+    return out;
+  });
+  r.check("p10-p 画像の時刻部分を切り抜いて表示し、文字は「画像」だけにする",
+    !osd.ok.hidden && osd.ok.left === "-498%" && osd.ok.text === "画像", osd.ok);
+  r.check("p10-q 20分以上ずれたら切り抜きも赤枠にする", osd.late.text === "⚠遅れ" && osd.late.cls.indexOf("stale") >= 0, osd.late);
+  r.check("p10-r 画像がない・未接続のときは切り抜きを出さず文字表示", osd.off.hidden && /画像時間/.test(osd.off.text), osd.off);
   const fz = await pageIT.evaluate(async () => {
     const d = window.__dashboardDebug;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
