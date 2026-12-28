@@ -66,7 +66,9 @@ async function readByGlyph(im, src, w, refMs) {
   const r = readOsdTime(gray, w, OSD_H);
   if (!r) return null;
   const p2 = function (n) { return String(n).padStart(2, "0"); };
-  return parseOverlayTimeMs((r.date || "") + " " + p2(r.hh) + ":" + p2(r.mm) + ":" + p2(r.ss), refMs);
+  const ms = parseOverlayTimeMs((r.date || "") + " " + p2(r.hh) + ":" + p2(r.mm) + ":" + p2(r.ss), refMs);
+  // osd = 時刻の文字が始まる位置。画面はここを切り抜いて表示する。
+  return ms === null ? null : { ms: ms, osd: [r.x, r.y] };
 }
 
 function run(cmd, args) {
@@ -114,7 +116,7 @@ export async function readSite(id, refMs) {
     const w = +size[0], h = +size[1];
     try {
       const g = await readByGlyph(im, src, w, refMs);
-      if (g !== null) return { ms: g, votes: 3, confirmed: true, method: "glyph" };
+      if (g !== null) return { ms: g.ms, votes: 3, confirmed: true, method: "glyph", osd: g.osd };
     } catch (e) { /* 照合できないときは従来のOCRで読む */ }
     const stripH = process.env.IMGTIME_STRIP_MODE ? h : Math.max(16, Math.round(h * STRIP_RATIO));
     // 幅が小さい画像(640pxなど)は1920pxまで拡大して読む。1920pxならそのまま(文字の高さは約25〜30px)。
@@ -163,6 +165,7 @@ async function main() {
   const prevSites = (prev && prev.sites) || {};
   const withFreeze = function (id, entry, fetchedAt) {
     const pv = prevSites[id] || {};
+    if (!entry.osd && pv.osd) entry.osd = pv.osd;   // 読めなかった回は、前回の時刻の位置を引き継ぐ
     const h = lastHash[id];
     // hashSeenMs = その画像を実際に取得して確かめた最後の時刻。取得に失敗した回は更新しない
     // (失敗した回まで「同じ画像が続いている」と数えると、動いているカメラが画像停止に見えてしまうため)。
@@ -179,7 +182,7 @@ async function main() {
       const fetchedAt = process.env.IMGTIME_NOW_MS ? nowMs : Date.now();
       try {
         const r = await readSite(id, fetchedAt);
-        if (r && r.ms !== null) { sites[id] = withFreeze(id, { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws }, fetchedAt); console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
+        if (r && r.ms !== null) { sites[id] = withFreeze(id, { imageMs: r.ms, confirmed: r.confirmed, votes: r.votes, readAtMs: fetchedAt, raws: r.raws, osd: r.osd }, fetchedAt); console.log(id, new Date(r.ms).toISOString(), r.confirmed ? "確定" : "参考(" + r.votes + "票)"); }
         else { sites[id] = withFreeze(id, { imageMs: null, readAtMs: fetchedAt, raws: r && r.raws }, fetchedAt); console.log(id, "読み取れませんでした", JSON.stringify(r && r.raws)); }
       } catch (e) {
         // 取得できなかった拠点は「取得できず」にする(古い時刻を現在のものと誤解させないため)
