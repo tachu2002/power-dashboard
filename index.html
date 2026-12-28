@@ -2235,9 +2235,12 @@
           "日射ゼロが続いた場合は " + fmtEndurance(hours) + " です。\n" + outlookDetail(o, e, site.id);
       } else {
         text = fmtEndurance(o.hoursToReserve); cls = enduranceClass(o.hoursToReserve); sub = "予報込み";
+        var restartText = o.restartAt ? fmtOutlookWhen(o.restartAt) : null;
+        if (restartText) sub = "再開 " + restartText;
         title = "日射予報を織り込むと、" + fmtEndurance(o.hoursToReserve) + "後（" +
           fmtOutlookWhen(o.computedAt + o.hoursToReserve * HOUR_MS) + "）に下限 " +
           o.reserveV.toFixed(2) + "V に達する見通しです。\n" +
+          (restartText ? "停止した場合は、朝の発電開始とともに " + restartText + " ごろ再開する見通しです。\n" : "") +
           "日射ゼロが続いた場合は " + fmtEndurance(hours) + " です。\n" + outlookDetail(o, e, site.id);
       }
     }
@@ -7282,6 +7285,7 @@
     var cloud = cloudFactorFromForecast(lat, lon, nowMs);
     var series = [];
     var hoursToReserve = null, minSoc = socNow, minSocAt = nowMs, stopped = false;
+    var stopAt = null, restartAt = null;          // 最初の停止と、その後に再開する時刻の見通し
     // 並び順に使う「24時間以内の最低残量」。7日間の最低は、途中の晴れの日で満充電に戻ると
     // 今の残量に関係なく同じ値になり、交換で残量が増えても順位が動かなかったため。
     var minSoc24 = socNow;
@@ -7292,10 +7296,18 @@
       var pvW = k * radiationAt(lat, lon, t - OUTLOOK_STEP_MS / 2, cloud);
       var netW = pvW - loadEffW;
       /* 下限電圧に達したら機器の制御が停止して負荷が切れる(実機の保護動作)。
-         停止後は発電だけが入り、翌朝の日射で電圧は回復する。下限より下へは下がらない。 */
-      if (stopped) netW = pvW;
+         朝(日の出後)に発電が始まるとすぐ再開し、消費も戻る(利用者の指定)。下限より下へは下がらない。 */
+      if (stopped && pvW > 0) {
+        stopped = false;
+        if (restartAt === null && stopAt !== null) restartAt = t;
+      }
+      if (stopped) netW = 0;                 // 停止中(発電が無い時間帯)は増えも減りもしない
       soc = Math.max(DEEP_DISCHARGE_PCT, Math.min(100, soc + netW * stepH / capWh * 100));
-      if (!stopped && soc <= reserve) { stopped = true; soc = Math.max(soc, reserve); }
+      if (soc <= reserve) {
+        soc = reserve;
+        // 発電がある間は下限に張り付いて動き、発電が無くなったら停止する
+        if (pvW <= 0) { stopped = true; if (stopAt === null) stopAt = t; }
+      }
       lift = liftStep(lift, liftTargetV(pvW, e.capacityAh), stepH);
       if (soc < minSoc) { minSoc = soc; minSocAt = t; }
       if (t - nowMs <= 24 * HOUR_MS && soc < minSoc24) minSoc24 = soc;
@@ -7322,7 +7334,7 @@
       nightCapacityNights: nightCap ? nightCap.nights : null,
       liftNowV: Math.round(liftNow * 100) / 100,
       minSocPct: Math.round(minSoc), minSocAt: minSocAt, balWhToday: today ? today.balWh : null,
-      hoursToReserve: hoursToReserve, cloudFactor: Math.round(cloud * 100) / 100,
+      hoursToReserve: hoursToReserve, stopAt: stopAt, restartAt: restartAt, cloudFactor: Math.round(cloud * 100) / 100,
       loadFromRecentNight: recentLoadW !== null, pvCoef: Math.round(k * 1000) / 1000, loadW: Math.round(loadW * 100) / 100,
       sunrise: sun.sunrise, sunset: sun.sunset, series: series
     };
