@@ -6770,6 +6770,28 @@
     });
     return out;
   }
+  /* 曇り・雨のときの急上昇だけを交換とみなす(利用者の指定)。晴れていれば充電で上がる。
+     空模様は全拠点の実際の発電で判定する(拠点ごとの平均の中央値が10W以上なら晴れ)。
+     9〜15時は前後1時間、それ以外はその日の9〜15時で見る。判定できる拠点が5未満なら晴れとはしない。 */
+  var SUNNY_PV_W = 10;
+  var SKY_MIN_SITES = 5;
+  function fleetPvMedian(fromMs, toMs) {
+    var means = [];
+    Object.keys(siteStates).forEach(function (id) {
+      var sum = 0, n = 0;
+      (siteStates[id].points || []).forEach(function (p) {
+        var t = p.fetchedAt.getTime();
+        if (t >= fromMs && t <= toMs && typeof p.pv === "number") { sum += p.pv; n++; }
+      });
+      if (n) means.push(sum / n);
+    });
+    return means.length >= SKY_MIN_SITES ? medianOf(means) : null;
+  }
+  function sunnyAt(ms) {
+    var d = jstMidnightMs(ms), h = (ms - d) / HOUR_MS;
+    var m = h >= 9 && h < 15 ? fleetPvMedian(ms - HOUR_MS, ms + HOUR_MS) : fleetPvMedian(d + 9 * HOUR_MS, d + 15 * HOUR_MS);
+    return m !== null && m >= SUNNY_PV_W;
+  }
   // 発電なしで電圧が跳ねた点を拾い、交換(swap)と負荷切れ(cut)に分けて返す(それぞれ最新のもの)。
   function scanVoltageSteps(points, sinceMs) {
     var list = relayListSince(points, sinceMs);
@@ -6786,7 +6808,7 @@
           var ev = { at: p.fetchedAt.getTime(), vBefore: prev.bat, vAfter: p.bat, pvAfter: pvB,
             loadBefore: prev.loadW, loadAfter: p.loadW };
           if (loadCollapsedAt(list, idx, prev.loadW)) cut = ev;
-          else if (prev.bat < SWAP_MAX_BEFORE_V && p.bat <= SWAP_MAX_AFTER_V) swap = ev;
+          else if (prev.bat < SWAP_MAX_BEFORE_V && p.bat <= SWAP_MAX_AFTER_V && !sunnyAt(ev.at)) swap = ev;
         }
       }
       prev = p; sawDropout = false;
