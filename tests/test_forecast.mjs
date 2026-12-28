@@ -1687,6 +1687,30 @@ export async function run() {
   r.check("f12-r 直近24時間の実測がそろう拠点は、その波形(午後の山・夜のゆるい下がり)を予測にする",
     wave && wave.src === "wave" && wave.max > 11.7 && wave.min > 11.3 && Math.abs(wave.peakHour - 14) < 1 && wave.lastStepMin === 10, wave);
 
+  const jma = await page3.evaluate(async () => {
+    const d = window.__dashboardDebug;
+    const st = d.siteStates.cam11, keep = st.points, origFetch = window.fetch;
+    const now = Date.now(), DAY = 86400000, jh = (t) => ((t + 9 * 3600000) % DAY) / 3600000;
+    const key = (n) => new Date(now + n * DAY + 9 * 3600000).toISOString().slice(0, 10);
+    const series = (codes) => [{ timeSeries: [{ timeDefines: [], areas: [] }] },
+      { timeSeries: [{ timeDefines: codes.map((c, i) => key(i + 1) + "T00:00:00+09:00"),
+        areas: [{ area: { code: "220000" }, weatherCodes: codes }] }] }];
+    window.fetch = (u, o) => String(u).includes("jma.go.jp/bosai/forecast")
+      ? Promise.resolve(new Response(JSON.stringify(series(["100", "100", "300", "300", "100"])))) : origFetch(u, o);
+    await d.loadJmaForecast();
+    window.fetch = origFetch;
+    st.points = [];
+    for (let t = now - 25 * 3600000; t <= now; t += 600000) {
+      st.points.push({ fetchedAt: new Date(t), bat: 12.0 + 1.0 * Math.max(0, 1 - Math.abs(jh(t) - 12) / 4) - 0.3 * (jh(t) < 7 ? 1 : 0), pv: 1 });
+    }
+    const o = d.computeBatteryOutlook(d.SITE_CATALOG.cam11);
+    st.points = keep;
+    const peak = (n) => Math.max(...o.series.filter((p) => new Date(p.t + 9 * 3600000).toISOString().slice(0, 10) === key(n)).map((p) => p.v));
+    return { p1: peak(1), p3: peak(3), p4: peak(4), ratios: o.weatherDays.map((x) => Math.round(x.ratio * 100)) };
+  });
+  r.check("f12-s 気象庁が雨の日は、晴れの日より予測の充電の山が低くなり、雨が続くほど下がる",
+    jma.p3 < jma.p1 - 0.5 && jma.p4 < jma.p3 && jma.ratios[2] <= 20, jma);
+
   r.check("f7-r ページ例外にはならない", page3.errMsgs().length === 0, page3.errMsgs());
   await page3.close();
 

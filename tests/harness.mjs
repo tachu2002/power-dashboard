@@ -222,6 +222,11 @@ export async function newPage(viewport, opts) {
     r.fulfill({ contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(frames) });
   });
 
+  // 気象庁の週間予報(既定は未取得=404)
+  await page.route("**/www.jma.go.jp/bosai/forecast/**", (r) => opts.jmaForecast
+    ? r.fulfill({ contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(opts.jmaForecast) })
+    : r.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" }, body: "not found" }));
+
   // Open-Meteo(4日間天気 + 1時間ごとの実績/予報)
   await page.route("**/api.open-meteo.com/**", (r) => {
     if (opts.openMeteoStatus && opts.openMeteoStatus !== 200) {
