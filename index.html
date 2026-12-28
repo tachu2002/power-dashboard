@@ -2129,6 +2129,14 @@
       ? "放電時の実効容量 " + o.nightCapacityAh + "Ah（充電されない夜間の実測 " + o.nightCapacityNights +
         "夜ぶん／充電時は " + e.capacityAh + "Ah）\n"
       : "";
+    if (o.socSource === "wave") {
+      return "現在の残量 " + o.siteSocNow + "%（下限 " + o.reserveV.toFixed(2) + "V を0%・12.70V を100%として、実測の電圧から）\n" +
+        "電圧の予測: 直近24時間の実測の波形(10分ごと)を繰り返し、天気予報の日射がこの24時間より少ない日は、" +
+        "充電の山と夜の水準を下げています。\n" +
+        (o.sunrise ? "日の出 " + fmtOutlookWhen(o.sunrise).replace(/^今日 /, "") +
+          "／日の入り " + fmtOutlookWhen(o.sunset).replace(/^今日 /, "") + "\n" : "") +
+        "新しい実測が届くたびに計算し直しています。";
+    }
     return "現在の残量 " + o.siteSocNow + "%（下限 " + o.reserveV.toFixed(2) + "V を0%・12.70V を100%として。" + how + "）\n" + capLine +
       "発電の見積り: 日射 × " + o.pvCoef + "（過去の発電実績から）／曇り具合 " +
       Math.round(o.cloudFactor * 100) + "%\n" +
@@ -7195,6 +7203,81 @@
     }
     return n >= REST_MIN_POINTS;
   }
+  /* --- 直近24時間の実測の波形 ---
+     発電W−消費Wの積み上げは、センサーの値と実際の電圧が合わない拠点で大きく外れる
+     (中島樋管1号は昼に12V近くまで戻っているのに、下限まで下がり続ける予測になった。
+      午後だけ日が当たる拠点は、発電を日射に比例させると午後の充電も出せない)。
+     直近24時間の実測がそろっている拠点は、その波形を繰り返し、日射が少ない日だけ下げる。 */
+  var WAVE_MIN_HOURS = 20;                 // 24時間のうち実測のある時間がこれ以上
+  var WAVE_OFFSET_FADE_MS = 6 * 3600000;   // 昨日の同じ時刻との差を、なくしていく時間
+  function waveReference(points, siteId, nowMs) {
+    var list = points.filter(function (p) {
+      var t = p.fetchedAt.getTime();
+      return t <= nowMs && t >= nowMs - 25 * HOUR_MS && isPlausibleBat(siteId, p.bat);
+    }).map(function (p) { return { t: p.fetchedAt.getTime(), v: p.bat }; })
+      .sort(function (a, b) { return a.t - b.t; });
+    var hours = {};
+    list.forEach(function (p) {
+      var h = Math.floor((nowMs - p.t) / HOUR_MS);
+      if (h < 24) hours[h] = true;
+    });
+    if (Object.keys(hours).length < WAVE_MIN_HOURS) return null;
+    var at = function (t) {
+      if (t <= list[0].t) return list[0].v;
+      for (var i = 1; i < list.length; i++) {
+        if (t <= list[i].t) {
+          var a = list[i - 1], b = list[i];
+          return b.t > a.t ? a.v + (t - a.t) / (b.t - a.t) * (b.v - a.v) : b.v;
+        }
+      }
+      return list[list.length - 1].v;
+    };
+    return { at: at, list: list, lastV: list[list.length - 1].v };
+  }
+  function waveForecast(ref, lat, lon, cloud, nowMs, floorV) {
+    var DAY = 24 * HOUR_MS;
+    var daySum = function (from) {
+      var sum = 0;
+      for (var h = 0; h < 24; h++) sum += radiationAt(lat, lon, from + (h + 0.5) * HOUR_MS, cloud);
+      return sum;
+    };
+    // 夜(日射なし)の一番高い値=充電の無い状態の電圧、一番低い値との差=一晩で下がる量
+    var night = [], all = [];
+    for (var t = nowMs - DAY; t <= nowMs; t += OUTLOOK_STEP_MS) {
+      var v0 = ref.at(t);
+      all.push(v0);
+      if (radiationAt(lat, lon, t, cloud) <= 0) night.push(v0);
+    }
+    var low = Math.min.apply(null, all);
+    var rest = night.length ? Math.max.apply(null, night) : low;
+    var drop = Math.max(0.05, rest - low);
+    var refSum = daySum(nowMs - DAY);
+    var offset = ref.lastV - ref.at(nowMs - DAY);
+    var days = [{ shift: 0 }];
+    var day = function (n) {
+      while (days.length <= n) {
+        var i = days.length;
+        var ratio = refSum > 0 ? Math.min(1.2, daySum(nowMs + (i - 1) * DAY) / refSum) : 1;
+        var shift = Math.max(floorV - rest, Math.min(0, days[i - 1].shift + drop * (ratio - 1)));
+        days.push({ shift: shift, ratio: ratio });
+      }
+      return days[n];
+    };
+    return {
+      rest: rest, low: low,
+      // t の時刻の電圧(v)と、充電の持ち上がりを除いた電圧(restV)
+      at: function (t) {
+        var n = Math.max(1, Math.ceil((t - nowMs) / DAY));
+        var v = ref.at(t - n * DAY);
+        var d = day(n), prev = day(n - 1);
+        var shift = prev.shift + (d.shift - prev.shift) * (t - nowMs - (n - 1) * DAY) / DAY;
+        var bump = Math.max(0, v - rest);
+        var fade = offset * Math.max(0, 1 - (t - nowMs) / WAVE_OFFSET_FADE_MS);
+        v = v - bump * Math.max(0, 1 - d.ratio) + shift + fade;
+        return { v: v, restV: Math.min(v, rest + shift + fade) };
+      }
+    };
+  }
   function computeBatteryOutlook(site) {
     var e = batteryHealthEntry(site.id);
     var s = siteStates[site.id];
@@ -7283,8 +7366,17 @@
 
     // --- 先の見通し ---
     var cloud = cloudFactorFromForecast(lat, lon, nowMs);
+    var ref = cur.swap ? null : waveReference(s.points, site.id, nowMs);
+    var wave = ref ? waveForecast(ref, lat, lon, cloud, nowMs, reserveV) : null;
+    if (wave) {
+      // いまの残量も実測の電圧から(充電中の持ち上がりは夜の水準で頭打ちにする)
+      socNow = Math.max(DEEP_DISCHARGE_PCT, Math.min(100, socFromVoltage(Math.min(ref.lastV, wave.rest))));
+      soc = socNow;
+      socSource = "wave";
+    }
     var series = [];
     var hoursToReserve = null, minSoc = socNow, minSocAt = nowMs, stopped = false;
+    var waveV = null;
     var stopAt = null, restartAt = null;          // 最初の停止と、その後に再開する時刻の見通し
     // 並び順に使う「24時間以内の最低残量」。7日間の最低は、途中の晴れの日で満充電に戻ると
     // 今の残量に関係なく同じ値になり、交換で残量が増えても順位が動かなかったため。
@@ -7295,6 +7387,18 @@
       var t = nowMs + j * OUTLOOK_STEP_MS;
       var pvW = k * radiationAt(lat, lon, t - OUTLOOK_STEP_MS / 2, cloud);
       var netW = pvW - loadEffW;
+      if (wave) {
+        var w = wave.at(t);
+        var sunUp = pvW > 0;
+        if (stopped && sunUp) { stopped = false; if (restartAt === null && stopAt !== null) restartAt = t; }
+        waveV = w.v;
+        soc = Math.max(DEEP_DISCHARGE_PCT, Math.min(100, socFromVoltage(w.restV)));
+        if (waveV <= reserveV) {
+          waveV = reserveV; soc = reserve;
+          if (!sunUp) { stopped = true; if (stopAt === null) stopAt = t; }
+        }
+        if (stopped) { waveV = reserveV; soc = reserve; }
+      } else {
       /* 下限電圧に達したら機器の制御が停止して負荷が切れる(実機の保護動作)。
          朝(日の出後)に発電が始まるとすぐ再開し、消費も戻る(利用者の指定)。下限より下へは下がらない。 */
       if (stopped && pvW > 0) {
@@ -7309,13 +7413,14 @@
         if (pvW <= 0) { stopped = true; if (stopAt === null) stopAt = t; }
       }
       lift = liftStep(lift, liftTargetV(pvW, e.capacityAh), stepH);
+      }
       if (soc < minSoc) { minSoc = soc; minSocAt = t; }
       if (t - nowMs <= 24 * HOUR_MS && soc < minSoc24) minSoc24 = soc;
-      if (hoursToReserve === null && soc <= reserve) hoursToReserve = j * stepH;
+      if (hoursToReserve === null && (wave ? waveV <= reserveV : soc <= reserve)) hoursToReserve = j * stepH;
       // グラフ用は7日先まで(12時間より先は1時間刻みに間引く)
       if (t - nowMs <= BAT_PREDICTION_HORIZON_MS && (t - nowMs <= PREDICTION_HORIZON_MS || j % 6 === 0)) {
         var decay = Math.exp(-(t - nowMs) / OUTLOOK_SURFACE_TAU_MS);
-        series.push({ t: t, soc: soc, v: voltageFromSoc(soc) + lift + offsetV * decay });
+        series.push({ t: t, soc: soc, v: wave ? waveV : voltageFromSoc(soc) + lift + offsetV * decay });
       }
     }
     var sun = sunTimesFor(lat, lon, nowMs);
