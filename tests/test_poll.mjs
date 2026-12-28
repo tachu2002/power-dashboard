@@ -920,6 +920,28 @@ export async function run() {
       M.detectBatterySwaps(series(25)).length === 0 && M.detectBatterySwaps(series(2)).length === 1,
       [M.detectBatterySwaps(series(25)), M.detectBatterySwaps(series(2))]);
   }
+  {
+    // カメラの焼き込み時刻: 1文字ごとに白と黒が入れ替わっていても読める
+    const O = await import("../scripts/osdread.mjs");
+    const w = 1920, h = 80, gray = Buffer.alloc(w * h, 128);
+    const G = Object.assign({ ":": "00001818000000181800", "-": "0000000000fe00000000" }, O.GLYPHS);
+    const text = "12-29-2026 Tue 07:39:59";
+    [...text].forEach((ch, i) => {
+      if (!G[ch]) return;
+      const fg = i % 3 === 0 ? 255 : 0;
+      for (let r = 0; r < 10; r++) {
+        const b = parseInt(G[ch].substr(r * 2, 2), 16);
+        for (let c = 0; c < 8; c++) {
+          if (!((b >> (7 - c)) & 1)) continue;
+          for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) gray[(5 + r * 3 + dy) * w + 700 + i * 24 + c * 3 + dx] = fg;
+        }
+      }
+    });
+    const got = O.readOsdTime(gray, w, h);
+    r.check("s25-a 白黒が1文字ごとに入れ替わる時刻表示を読める(MM-DD-YYYY)",
+      got && got.hh === 7 && got.mm === 39 && got.ss === 59 && got.date === "2026-12-29", got);
+    r.check("s25-b 文字の無い画像は読めないとする", O.readOsdTime(Buffer.alloc(w * h, 128), w, h) === null);
+  }
   r.check("s22-d 放電速度(mV/Ah)に使う夜の上限電圧が12.25V", M.BATTERY_MV_MAX_V0 === 12.25, M.BATTERY_MV_MAX_V0);
 
   /* ---- s23: 劣化スコア(10.0満点・高いほど良好)。点数は「前日の最大電圧からの降下量(同じ日の全拠点の中央値との倍率)」だけ。13Vに一度も届かない「論外」は目印 ---- */
