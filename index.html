@@ -7418,7 +7418,7 @@
       if (t - nowMs <= 24 * HOUR_MS && soc < minSoc24) minSoc24 = soc;
       if (hoursToReserve === null && (wave ? waveV <= reserveV : soc <= reserve)) hoursToReserve = j * stepH;
       // グラフ用は7日先まで(12時間より先は1時間刻みに間引く)
-      if (t - nowMs <= BAT_PREDICTION_HORIZON_MS && (t - nowMs <= PREDICTION_HORIZON_MS || j % 6 === 0)) {
+      if (t - nowMs <= BAT_PREDICTION_HORIZON_MS && (wave || t - nowMs <= PREDICTION_HORIZON_MS || j % 6 === 0)) {   // 実測の波形は10分のまま(短い充電の山を落とさない)
         var decay = Math.exp(-(t - nowMs) / OUTLOOK_SURFACE_TAU_MS);
         series.push({ t: t, soc: soc, v: wave ? waveV : voltageFromSoc(soc) + lift + offsetV * decay });
       }
