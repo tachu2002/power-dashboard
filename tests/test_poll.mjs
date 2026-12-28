@@ -496,7 +496,7 @@ export async function run() {
       // nightVPerH を持たせておく(持たない日は「古い形式」とみなして取り直されるため)
       // swapChecked も同様(当日の載せ替え検出を済ませた新しい形式の印)
       daysOut[k][id] = { v0: Math.round(v * 1000) / 1000, balWh: b,
-        nightA: plan[id].nightA || null, nightVPerH: 0.015, swapChecked: 3, dawnV: null,
+        nightA: plan[id].nightA || null, nightVPerH: 0.015, swapChecked: 4, dawnV: null,
         vmin: Math.round((v - 0.05) * 1000) / 1000 };
       v += (plan[id].noisy ? 0 : b / WH_PER_V) + noise;
     }
@@ -776,7 +776,7 @@ export async function run() {
     const b = LT_BAL[back % LT_BAL.length];
     if (k === bAt) mv = 12.4;                        // 1回目の交換
     if (k === cAt) mv = 12.5;                        // 2回目の交換(直近3日しかない)
-    const e = { v0: Math.round(mv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015, vmin: 11.9, swapChecked: 3, dawnV: null };
+    const e = { v0: Math.round(mv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015, vmin: 11.9, swapChecked: 4, dawnV: null };
     const prevK = dayKey(now - (back + 1) * 24 * HOUR);
     if (k === bAt) Object.assign(multi.days[prevK].cam54, { swapAt: at(16, 0).toISOString(), swapVBefore: 11.5, swapVAfter: 12.4 });
     multi.days[k] = { cam54: e };
@@ -792,7 +792,7 @@ export async function run() {
   const sum = M.summarizePowerDay(stepRows);
   r.check("s21-d 日次集計に交換の時刻と前後の電圧を持つ",
     sum.cam03 && sum.cam03.swapAt === at(16, 3).toISOString() && sum.cam03.swapVAfter === 12.3
-    && sum.cam03.swapChecked === 3, sum.cam03);
+    && sum.cam03.swapChecked === 4, sum.cam03);
   // 欠測(-0.001V)が混ざっても、0時電圧の平均や最低電圧に入れない(多呂樋管で0時電圧が8.2Vになった不具合)
   const glitchRows = [row(0, 3, 12.30, 0), row(0, 8, 12.29, 0), row(0, 13, -0.001, 0), row(0, 18, 12.28, 0), row(0, 23, 12.27, 0)];
   const gsum = M.summarizePowerDay(glitchRows).cam03;
@@ -804,7 +804,7 @@ export async function run() {
     const k = dayKey(now - back * 24 * HOUR);
     const b = LT_BAL[back % LT_BAL.length];
     swapStore.days[k] = { cam03: { v0: 12.0 + (back % 3) * 0.01, balWh: b, nightA: 1, nightVPerH: 0.015,
-      vmin: 11.8, swapChecked: 3, dawnV: null } };
+      vmin: 11.8, swapChecked: 4, dawnV: null } };
   }
   swapStore.days[dayKey(now - 24 * HOUR)].cam03.swapAt = at(16, 3).toISOString();
   swapStore.days[dayKey(now - 24 * HOUR)].cam03.swapVBefore = 11.34;
@@ -824,14 +824,14 @@ export async function run() {
     const k = dayKey(now - back * 24 * HOUR);
     const b = LT_BAL[back % LT_BAL.length];
     goodStore.days[k] = { cam03: { v0: Math.round(gv * 1000) / 1000, balWh: b, nightA: 1, nightVPerH: 0.015,
-      vmin: 11.8, swapChecked: 3, dawnV: null } };
+      vmin: 11.8, swapChecked: 4, dawnV: null } };
     gv += b / 400;                                    // 400Wh/V の電池(当てはまりは良い)
   }
   const yk = dayKey(now - 24 * HOUR);
   Object.assign(goodStore.days[yk].cam03, { swapAt: at(16, 3).toISOString(), swapVBefore: 11.34, swapVAfter: 12.3 });
   // 今日の0時電圧は交換後の電池の値(前日より1V高い)
   goodStore.days[dayKey(now)] = { cam03: { v0: Math.round((gv + 1.0) * 1000) / 1000, balWh: -30, nightA: 1,
-    nightVPerH: 0.015, vmin: 12.2, swapChecked: 3, dawnV: null } };
+    nightVPerH: 0.015, vmin: 12.2, swapChecked: 4, dawnV: null } };
   const g03 = M.computeBatteryEndurance(goodStore, null).cam03;
   r.check("s21-g 交換後の0時電圧が届いても、仮置きの容量は交換より前の日だけで測る(持ち比較から消えない)",
     g03 && typeof g03.capacityAh === "number" && g03.capStale === true && g03.fitR >= 0.9
@@ -860,7 +860,7 @@ export async function run() {
   const resum = JSON.parse(fs.readFileSync(path.join(resumSandbox, "data", "power_daily.json"), "utf8"));
   const re11 = resum.days[oldKey] && resum.days[oldKey].cam11;
   r.check("s21-j 古い版で集計した日は取り直し、誤って残った交換を消す",
-    re11 && re11.swapChecked === 3 && re11.swapAt === undefined, re11);
+    re11 && re11.swapChecked === 4 && re11.swapAt === undefined, re11);
   fs.rmSync(resumSandbox, { recursive: true, force: true });
 
   /* ---- 後片付け ---- */
@@ -894,7 +894,32 @@ export async function run() {
     r.check("s22-b 充電の段差(13.3→14.3V)は交換とみなさず、本物の交換(11.34→12.30V)は見つける",
       M.findIntradaySwap(chg) === null && !!M.findIntradaySwap(sw), [M.findIntradaySwap(chg), M.findIntradaySwap(sw)]);
   }
-  r.check("s22-c 交換の再判定のための版が3", M.SWAP_CHECK_VERSION === 3, M.SWAP_CHECK_VERSION);
+  r.check("s22-c 交換の再判定のための版が4", M.SWAP_CHECK_VERSION === 4, M.SWAP_CHECK_VERSION);
+  {
+    // 晴れた日の急上昇は充電、曇り・雨の日の急上昇だけが交換
+    const jst = (h, m) => new Date(Date.UTC(2026, 11, 28, h - 9, m));
+    const rows = (pv) => {
+      const out = [];
+      for (const id of ["cam01", "cam02", "cam03", "cam04", "cam08"]) {
+        for (let m = 0; m <= 120; m += 5) out.push({ siteId: id, fetchedAt: jst(11, m), bat: 12.4, pv: pv, loadW: 12 });
+      }
+      return out;
+    };
+    const step = [{ siteId: "cam01", fetchedAt: jst(11, 56), bat: 12.39, pv: 0.3, loadW: 12 },
+      { siteId: "cam01", fetchedAt: jst(12, 1), bat: 12.78, pv: 0.3, loadW: 12 }];
+    r.check("s24-c 晴れている(全拠点の発電が大きい)ときの急上昇は交換とみなさない",
+      M.findIntradaySwap(step, rows(25)) === null, M.findIntradaySwap(step, rows(25)));
+    r.check("s24-d 曇り・雨(全拠点の発電が小さい)ときの急上昇は交換とみなす",
+      !!M.findIntradaySwap(step, rows(2)), M.findIntradaySwap(step, rows(2)));
+    const series = (skyW) => Array.from({ length: 24 }, (_, i) => {
+      const bal = (i % 5 - 2) * 20;
+      return { day: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10),
+        d: { v0: (i > 12 ? 12.6 : 12.0) + (i % 5) * 0.01, balWh: i === 12 ? 0 : bal, skyW: skyW } };
+    });
+    r.check("s24-e 日次の段差も、晴れた日なら交換とみなさず、曇り・雨の日なら交換とする",
+      M.detectBatterySwaps(series(25)).length === 0 && M.detectBatterySwaps(series(2)).length === 1,
+      [M.detectBatterySwaps(series(25)), M.detectBatterySwaps(series(2))]);
+  }
   r.check("s22-d 放電速度(mV/Ah)に使う夜の上限電圧が12.25V", M.BATTERY_MV_MAX_V0 === 12.25, M.BATTERY_MV_MAX_V0);
 
   /* ---- s23: 劣化スコア(10.0満点・高いほど良好)。点数は「前日の最大電圧からの降下量(同じ日の全拠点の中央値との倍率)」だけ。13Vに一度も届かない「論外」は目印 ---- */
