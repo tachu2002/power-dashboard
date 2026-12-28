@@ -591,7 +591,7 @@ export async function run() {
     Math.abs(socSrc.socNow - 76) <= 1, socSrc);
   r.check("f7-y titleに当日の収支を明記する", true, socSrc.today);
   r.check("f7-s 見通しが出せた拠点は「予報込み」と表示する",
-    cardText.c11.sub === "予報込み" || cardText.c11.sub.indexOf("最低") === 0, cardText.c11);
+    cardText.c11.sub === "予報込み" || cardText.c11.sub.indexOf("再開 ") === 0 || cardText.c11.sub.indexOf("最低") === 0, cardText.c11);
   r.check("f7-t 下限に達しない拠点は「継続可」と最低残量を出す",
     cardText.c41.text === "継続可" && cardText.c41.sub.indexOf("最低 ") === 0, cardText.c41);
   r.check("f7-u titleに日の出・日の入りと発電の見積りを出す",
@@ -1648,6 +1648,25 @@ export async function run() {
   r.check("f15-b 0Vの欠測が混ざっていても、電圧の予測は引きずられない",
     glitch.n === 0 || glitch.predMin > 9.4, glitch);
   await page4.close();
+
+  const restart = await page3.evaluate(() => {
+    const d = window.__dashboardDebug;
+    const e = d.batteryHealthState.sites.cam11;
+    const keep = e.capacityAh;
+    e.capacityAh = 6;                       // 一晩で下限に届く小さな電池にする
+    const pts = d.siteStates.cam11.points, pvKeep = pts.map((p) => p.pv);
+    pts.forEach((p) => { if (typeof p.pv === "number") p.pv = 40; });   // 日中に充電できる発電にする
+    const o = d.computeBatteryOutlook(d.SITE_CATALOG.cam11);
+    e.capacityAh = keep;
+    pts.forEach((p, i) => { p.pv = pvKeep[i]; });
+    if (!o) return null;
+    const jh = (t) => new Date(t + 9 * 3600000).getUTCHours();
+    const fall = o.series.some((p, i) => i > 0 && o.restartAt && p.t > o.restartAt &&
+      (jh(p.t) >= 19 || jh(p.t) <= 5) && p.soc < o.series[i - 1].soc - 0.5);
+    return { stopAt: o.stopAt, restartAt: o.restartAt, restartHour: o.restartAt && jh(o.restartAt), fall };
+  });
+  r.check("f12-q 下限で停止したあとは朝の発電開始で再開し、次の夜はまた消費で下がる",
+    restart && restart.restartAt > restart.stopAt && restart.restartHour >= 5 && restart.restartHour <= 9 && restart.fall, restart);
 
   r.check("f7-r ページ例外にはならない", page3.errMsgs().length === 0, page3.errMsgs());
   await page3.close();
