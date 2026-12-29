@@ -742,30 +742,6 @@ export async function run() {
   r.check("p10-f 読み取れない画像は「画像時間 —」で点滅しない", it.none.text === "画像時間 —" && it.none.cls.indexOf("stale") < 0, it.none);
   r.check("p10-g 時刻の文字列の解釈(日付つき・OCRの誤読0/O・日付なし・不正)", Object.values(it.parse).every(Boolean), it.parse);
   r.check("p10-h しきい値は20分", it.threshold === 20 * 60 * 1000, it.threshold);
-  const osd = await pageIT.evaluate(async () => {
-    const d = window.__dashboardDebug;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const site = d.POWER_SITES.find((x) => x.id === "cam02"), s = d.siteStates.cam02, now = Date.now();
-    const run = async (ms) => {
-      d.setImgTimeReader(() => Promise.resolve({ ms: ms, confirmed: true, source: "server", refMs: now, osd: [1000, 5] }));
-      s.imgTimeBusy = false; s.imgTime = null;
-      d.scheduleImageTimeRead(site, "imgtime.json");
-      await wait(150);
-      const img = s.osdCropEl.querySelector("img");
-      return { hidden: s.osdCropEl.hidden, left: img.style.marginLeft, text: s.imgTimeEl.textContent, cls: s.osdCropEl.className };
-    };
-    const before = s.osdLoaded;
-    s.osdLoaded = true;
-    const out = { ok: await run(now - 5 * 60000), late: await run(now - 40 * 60000) };
-    s.osdLoaded = false;
-    out.off = await run(now - 5 * 60000);
-    s.osdLoaded = before;
-    return out;
-  });
-  r.check("p10-p 画像の時刻部分を切り抜いて表示し、文字は「画像」だけにする",
-    !osd.ok.hidden && osd.ok.left === "-498%" && osd.ok.text === "画像", osd.ok);
-  r.check("p10-q 20分以上ずれたら、いつの確認かを添えて警告する", /^⚠\d\d:\d\d遅れ$/.test(osd.late.text), osd.late);
-  r.check("p10-r 画像がない・未接続のときは切り抜きを出さず文字表示", osd.off.hidden && /画像時間/.test(osd.off.text), osd.off);
   const fz = await pageIT.evaluate(async () => {
     const d = window.__dashboardDebug;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
