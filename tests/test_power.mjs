@@ -603,7 +603,7 @@ export async function run() {
   r.check("p8-z1b 画像が無い拠点でも電池マークは2段目の左に留まる",
     noImg.skipped || (noImg.gaugeLeft === noImg.firstLeft && noImg.gaugeTop > noImg.firstTop), noImg);
   r.check("p8-z2 画像は右に2段ぶち抜き（折り返さない）",
-    layout.thumb.w > 116 && layout.thumb.w <= 164 && layout.thumb.h <= 92 && layout.thumb.h <= layout.miniH, layout.thumb);
+    layout.thumb.w > 116 && layout.thumb.w <= 164 && layout.thumb.h <= 93 && Math.abs(layout.thumb.h - layout.thumb.w * 9 / 16) <= 1.5 && layout.thumb.h <= layout.miniH, layout.thumb);
   r.check("p8-z3 数値行の高さが中身ぶんに収まる(以前は131px)", layout.miniH <= 115, layout.miniH);
   r.check("p8-z4 カード全体が短くなる(以前は389px。/powerの状態と本日の収支の2行ぶんを含む)", layout.cardH <= 385, layout.cardH);
   r.check("p8-z5 URLは別行に出さず拠点名をリンクにする",
@@ -734,7 +734,7 @@ export async function run() {
   r.check("p10-a 電源カードの右列は「画像時間」→拠点画像の順(最終更新と画像のすき間に画像時間)",
     it.order[0] === "img-time", it.order);
   r.check("p10-b 現在との差が20分未満(5分・19分)なら通常表示で点滅しない",
-    /画像時間 \d+\/\d+ \d\d:\d\d:\d\d$/.test(it.ok.text) && it.ok.cls.indexOf("stale") < 0 && it.edge19.cls.indexOf("stale") < 0, [it.ok, it.edge19]);
+    /画像時間 \d\d\/\d\d \d\d:\d0$/.test(it.ok.text) && it.ok.cls.indexOf("stale") < 0 && it.edge19.cls.indexOf("stale") < 0, [it.ok, it.edge19]);
   r.check("p10-c 20分以上ずれたら赤文字の点滅(staleクラス＋⚠)", it.stale.cls.indexOf("stale") >= 0 && it.stale.text.indexOf("⚠") === 0, it.stale);
   r.check("p10-d 画像が現在より先を指していても警告する", it.future.cls.indexOf("stale") >= 0, it.future);
   r.check("p10-e 確定していない値(1回しか一致しない)は「?」付きで、警告しない",
