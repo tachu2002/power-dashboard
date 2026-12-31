@@ -2134,8 +2134,8 @@
       : "";
     if (o.socSource === "wave") {
       return "現在の残量 " + o.siteSocNow + "%（下限 " + o.reserveV.toFixed(2) + "V を0%・12.70V を100%として、実測の電圧から）\n" +
-        "電圧の予測: 直近24時間の実測の波形(10分ごと)を繰り返し、天気予報の日射がこの24時間より少ない日は、" +
-        "充電の山と夜の水準を下げています。\n" +
+        "電圧の予測: 昼の形は直近の実測(10分ごと)、どこまで上がるかは天気予報の日射から。充電後は鉛蓄電池の特性" +
+        "(高く上がった直後ほど急に下がり、約2時間後からは緩やか)で下げています。\n" +
         "天気の反映(気象庁の予報と日射予報の悪い方): " + (o.weatherDays || []).map(function (d) {
           return d.date.slice(5).replace("-", "/") + " " + (jmaWeatherName(d.code) || "日射予報") + " " + Math.round(Math.min(1, d.ratio) * 100) + "%";
         }).join("／") + "\n" +
@@ -7286,13 +7286,12 @@
     }
     return n >= REST_MIN_POINTS;
   }
-  /* --- 直近24時間の実測の波形 ---
+  /* --- 実測の波形と鉛蓄電池の特性による見通し ---
      発電W−消費Wの積み上げは、センサーの値と実際の電圧が合わない拠点で大きく外れる
      (中島樋管1号は昼に12V近くまで戻っているのに、下限まで下がり続ける予測になった。
       午後だけ日が当たる拠点は、発電を日射に比例させると午後の充電も出せない)。
-     直近24時間の実測がそろっている拠点は、その波形を繰り返し、日射が少ない日だけ下げる。 */
+     直近24時間の実測がそろっている拠点は、実測の昼の形を使い、高さは天気で、充電後の下がりは鉛蓄電池の特性で出す。 */
   var WAVE_MIN_HOURS = 20;                 // 24時間のうち実測のある時間がこれ以上
-  var WAVE_OFFSET_FADE_MS = 6 * 3600000;   // 昨日の同じ時刻との差を、なくしていく時間
   function waveReference(points, siteId, nowMs) {
     var list = points.filter(function (p) {
       var t = p.fetchedAt.getTime();
@@ -7318,6 +7317,58 @@
     return { at: at, end: nowMs, lastV: list[list.length - 1].v };
   }
   function jstDateKey(t) { return new Date(t + 9 * HOUR_MS).toISOString().slice(0, 10); }
+  /* --- 鉛蓄電池の下がり方 ---
+     充電で上がった電圧の多くは表面電荷で、充電が止まると最初の1時間で大きく下がり、
+     2時間ほどで高さによらず同じような緩やかな下がりになる。どこまで上がったかで下がり方が変わる。
+     実測(23拠点・2026-08〜12の約1400日分)の中央値。上昇幅 = その日の頂点 − 夜明け前の電圧。
+     LEAD_EXCESS[上昇幅] = 充電が終わってから0〜12時間後の電圧(12時間後を0とした超過分)。 */
+  var LEAD_EXCESS = [
+    [0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+    [0.27, [0.38, 0.28, 0.23, 0.20, 0.14, 0.10, 0.07, 0.06, 0.04, 0.03, 0.02, 0.01, 0]],
+    [0.55, [0.58, 0.39, 0.28, 0.20, 0.15, 0.12, 0.09, 0.07, 0.05, 0.04, 0.02, 0.01, 0]],
+    [0.85, [0.72, 0.45, 0.35, 0.25, 0.19, 0.15, 0.12, 0.10, 0.08, 0.06, 0.04, 0.02, 0]],
+    [1.15, [0.97, 0.52, 0.31, 0.21, 0.18, 0.15, 0.12, 0.10, 0.08, 0.06, 0.04, 0.02, 0]],
+    [1.5, [1.18, 0.53, 0.33, 0.23, 0.19, 0.16, 0.14, 0.11, 0.09, 0.07, 0.04, 0.02, 0]],
+    [2.2, [1.64, 0.82, 0.37, 0.26, 0.19, 0.15, 0.13, 0.10, 0.08, 0.06, 0.04, 0.02, 0]]
+  ];
+  var LEAD_TAIL_V_PER_H = 0.012;           // 12時間より後の下がり(1時間あたり)
+  // 上昇幅 → 夜9時に残る分(夜9時の電圧 − その日の夜明け前の電圧)。上昇幅が大きくても+0.2V程度で頭打ち。
+  var LEAD_RETAIN = [[0, -0.24], [0.27, -0.12], [0.55, -0.06], [0.85, 0.10], [1.15, 0.15], [1.5, 0.20], [2.2, 0.22]];
+  // 日射の量(晴れの日=1) → 上昇幅(晴れの日=1)
+  var LEAD_RISE_BY_SUN = [[0, 0.1], [0.1, 0.24], [0.3, 0.53], [0.5, 0.87], [0.7, 1.0], [2, 1.05]];
+  function interpTable(tab, x) {
+    if (x <= tab[0][0]) return tab[0][1];
+    for (var i = 1; i < tab.length; i++) {
+      var a = tab[i - 1], b = tab[i];
+      if (x <= b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    }
+    return tab[tab.length - 1][1];
+  }
+  // 充電終了から h 時間後の超過分(上昇幅 rise)
+  function leadExcess(h, rise) {
+    if (h > 12) return -LEAD_TAIL_V_PER_H * (h - 12);
+    h = Math.max(0, h);
+    var i = Math.min(11, Math.floor(h)), f = h - i;
+    return interpTable(LEAD_EXCESS.map(function (row) { return [row[0], row[1][i] * (1 - f) + row[1][i + 1] * f]; }), rise);
+  }
+  // 過去の1日ぶんの形: 夜明け前の電圧 d、頂点までの上昇幅 r、充電が終わる時刻 te(時)
+  function leadDay(points, siteId, start, nowMs) {
+    var list = points.filter(function (p) {
+      var t = p.fetchedAt.getTime();
+      return t >= start + 4 * HOUR_MS && t < start + 18 * HOUR_MS && t <= nowMs && isPlausibleBat(siteId, p.bat);
+    }).map(function (p) { return { h: (p.fetchedAt.getTime() - start) / HOUR_MS, v: p.bat }; })
+      .sort(function (a, b) { return a.h - b.h; });
+    var dawn = list.filter(function (p) { return p.h < 7; });
+    var day = list.filter(function (p) { return p.h >= 6; });
+    // 日没近くまで実測がそろった日だけを使う
+    if (!dawn.length || day.length < 8 || day[day.length - 1].h < 16) return null;
+    var d = Math.min.apply(null, dawn.map(function (p) { return p.v; }));
+    var r = Math.max(0, Math.max.apply(null, day.map(function (p) { return p.v; })) - d);
+    var te = 12;
+    day.forEach(function (p) { if (p.v >= d + 0.7 * r) te = p.h; });
+    return { start: start, d: d, r: r, te: te, points: list };
+  }
+  /* 予測: 過去の実測の日から「昼の形」を取り、高さは天気で決め、充電後は鉛蓄電池の下がり方をたどる。 */
   function waveForecast(points, siteId, lat, lon, cloud, nowMs, floorV) {
     var DAY = 24 * HOUR_MS;
     var latest = waveReference(points, siteId, nowMs);
@@ -7327,63 +7378,111 @@
       for (var h = 0; h < 24; h++) sum += radiationAt(lat, lon, from + (h + 0.5) * HOUR_MS, cloud);
       return sum;
     };
-    var dateStart = function (t) { return Math.floor((t + 9 * HOUR_MS) / DAY) * DAY - 9 * HOUR_MS; };
+    var today = Math.floor((nowMs + 9 * HOUR_MS) / DAY) * DAY - 9 * HOUR_MS;
     var maxSum = 0;
-    for (var m = -1; m <= 7; m++) maxSum = Math.max(maxSum, daySum(dateStart(nowMs) + m * DAY));
-    // 手本は直近24時間。曇り・雨だったときは、その前の晴れた24時間(あれば)を手本にする
-    var ref = latest, refSum = daySum(nowMs - DAY);
-    for (var back = 1; back <= 2 && refSum < 0.7 * maxSum; back++) {
-      var older = waveReference(points, siteId, nowMs - back * DAY);
-      var olderSum = daySum(nowMs - (back + 1) * DAY);
-      if (older && olderSum >= 0.7 * maxSum) { ref = older; refSum = olderSum; }
-    }
-    var refClear = maxSum > 0 ? Math.max(0.3, Math.min(1, refSum / maxSum)) : 1;
-    // 夜(日射なし)の一番高い値=充電の無い状態の電圧、一番低い値との差=一晩で下がる量
-    var night = [], all = [];
-    for (var t = ref.end - DAY; t <= ref.end; t += OUTLOOK_STEP_MS) {
-      var v0 = ref.at(t);
-      all.push(v0);
-      // 日が沈んで3時間以上たった電圧(充電直後の浮きが抜けたもの)
-      if (radiationAt(lat, lon, t, cloud) <= 0 && radiationAt(lat, lon, t - 3 * HOUR_MS, cloud) <= 0) night.push(v0);
-    }
-    var low = Math.min.apply(null, all);
-    var rest = night.length ? Math.max.apply(null, night) : low;
-    var drop = Math.max(0.05, rest - low);
-    var offset = latest.lastV - ref.at(ref.end - DAY + ((nowMs - ref.end) % DAY + DAY) % DAY);
-    // 手本が古いとき、いま低くなっているぶんは晴れの日に戻していく(すぐには戻さない)
-    var shift0 = ref === latest ? 0 : Math.max(floorV - rest, Math.min(0, offset));
-    var fadeFrom = ref === latest ? offset : Math.max(0, offset);
-    var today = dateStart(nowMs);
-    var days = [{ shift: shift0, ratio: 1 }];
-    var day = function (n) {
-      while (days.length <= n) {
-        var i = days.length, from = today + i * DAY;
-        var ratio = refSum > 0 ? daySum(from) / refSum : 1;
-        var code = jmaDayCodes[jstDateKey(from)];
-        var f = jmaSunFactor(code);
-        if (f !== null) ratio = Math.min(ratio, f / refClear);
-        ratio = Math.min(1.2, ratio);
-        var prev = days[i - 1].shift;
-        // 曇り・雨の日は一晩の下がりぶんに応じて水準が下がり、晴れ(時々曇を含む)の日は不足の半分を取り戻す
-        var shift = ratio < 0.75 ? Math.max(floorV - rest, prev + drop * (ratio - 1)) : prev * 0.5;
-        days.push({ shift: shift, ratio: ratio, code: code || null, date: jstDateKey(from) });
-      }
-      return days[n];
+    for (var m = -1; m <= 7; m++) maxSum = Math.max(maxSum, daySum(today + m * DAY));
+    var sunOf = function (from) {
+      var ratio = maxSum > 0 ? daySum(from) / maxSum : 1;
+      var f = jmaSunFactor(jmaDayCodes[jstDateKey(from)]);
+      if (f !== null) ratio = Math.min(ratio, f);
+      return Math.max(0, Math.min(1, ratio));
     };
+    var past = [];
+    for (var back = 0; back <= 4 && past.length < 3; back++) {
+      var info = leadDay(points, siteId, today - back * DAY, nowMs);
+      if (info) past.push(info);
+    }
+    if (!past.length) {
+      // 丸1日そろった暦の日が無いときは、直近24時間を時刻で並べ直して昨日の形にする
+      var from = today - DAY, filled = [];
+      for (var k = 24; k <= 108; k++) {
+        var at = from + k * HOUR_MS / 6;
+        if (at > nowMs) break;
+        filled.push({ fetchedAt: new Date(at), bat: latest.at(at < nowMs - DAY ? at + DAY : at) });
+      }
+      var made = leadDay(filled, siteId, from, nowMs);
+      if (!made) return null;
+      past.push(made);
+    }
+    // 晴れた日の上昇幅(曇った日は日射の割合から晴れの場合に引き直す)
+    var rclear = 0;
+    past.forEach(function (p) {
+      var q = sunOf(p.start);
+      rclear = Math.max(rclear, q >= 0.3 ? p.r / interpTable(LEAD_RISE_BY_SUN, q) : p.r);
+    });
+    // 昼の形の手本: 十分に上がった直近の日
+    var ref = past.filter(function (p) { return p.r >= 0.8 * rclear; })[0] ||
+      past.slice().sort(function (a, b) { return b.r - a.r; })[0];
+    var shape = function (h) {
+      var list = ref.points, v = list[list.length - 1].v;
+      if (h <= list[0].h) v = list[0].v;
+      else for (var i = 1; i < list.length; i++) {
+        if (h <= list[i].h) {
+          var a = list[i - 1], b = list[i];
+          v = b.h > a.h ? a.v + (h - a.h) / (b.h - a.h) * (b.v - a.v) : b.v;
+          break;
+        }
+      }
+      return Math.max(-0.1, Math.min(1, (v - ref.d) / Math.max(0.1, ref.r)));
+    };
+    // この拠点の下がり方の癖(消費の多い少ない): 実測の夜9時と表の値の差
+    var gaps = [];
+    past.forEach(function (p) {
+      var t = p.start + 21 * HOUR_MS;
+      if (t <= nowMs && nowMs - t < 5 * DAY) {
+        var w = waveReference(points, siteId, t);
+        if (w) gaps.push(w.lastV - (p.d + interpTable(LEAD_RETAIN, p.r)));
+      }
+    });
+    gaps.sort(function (a, b) { return a - b; });
+    var bias = gaps.length ? Math.max(-0.25, Math.min(0.25, gaps[Math.floor(gaps.length / 2)])) : 0;
+    // いま: 今日の充電がまだ続いていれば今日の昼の途中、終わっていれば下がりの途中
+    var hourNow = (nowMs - today) / HOUR_MS;
+    var todayInfo = leadDay(points, siteId, today, nowMs);
+    var beforeChargeEnd = hourNow >= 5 && hourNow < ref.te;
+    var last = todayInfo && !beforeChargeEnd ? todayInfo : past.filter(function (p) { return p.start < today; })[0] || past[0];
+    var lastEnd = last.start + last.te * HOUR_MS;
+    var anchorNow = latest.lastV - leadExcess((nowMs - lastEnd) / HOUR_MS, last.r);
+    var plans = {};
+    // n日先(0=今日)の見通し
+    var plan = function (n) {
+      if (plans[n]) return plans[n];
+      var start = today + n * DAY, q = sunOf(start);
+      var code = jmaDayCodes[jstDateKey(start)];
+      var r = rclear * interpTable(LEAD_RISE_BY_SUN, q), dawn, fromNow = 0;
+      if (n === 0) {
+        // 昼の途中: いまの実測につながる高さにする
+        dawn = todayInfo && hourNow >= 7 ? todayInfo.d : latest.lastV - r * shape(hourNow);
+        fromNow = latest.lastV - (dawn + r * shape(hourNow));
+      } else {
+        var prev = n === 1 && !beforeChargeEnd ? { anchor: anchorNow, r: last.r, end: lastEnd } : plan(n - 1);
+        dawn = prev.anchor + leadExcess((start + 6 * HOUR_MS - prev.end) / HOUR_MS, prev.r);
+      }
+      var evening = dawn + interpTable(LEAD_RETAIN, r) + bias;
+      plans[n] = { start: start, dawn: dawn, r: r, end: start + ref.te * HOUR_MS, fromNow: fromNow,
+        anchor: evening - leadExcess(21 - ref.te, r), ratio: q, code: code || null, date: jstDateKey(start) };
+      return plans[n];
+    };
+    var rest = latest.lastV, low = latest.lastV;
     return {
       rest: rest, low: low, lastV: latest.lastV,
-      days: function () { var out = []; for (var i = 1; i <= 6; i++) out.push(day(i)); return out; },
+      days: function () { var out = []; for (var i = 1; i <= 6; i++) out.push(plan(i)); return out; },
       // t の時刻の電圧(v)と、充電の持ち上がりを除いた電圧(restV)
       at: function (t) {
-        var v = ref.at(t - Math.max(1, Math.ceil((t - ref.end) / DAY)) * DAY);
-        var n = Math.round((dateStart(t) - today) / DAY);
-        var d = day(n), prevShift = n > 0 ? day(n - 1).shift : d.shift;
-        var hour = (t - dateStart(t)) / HOUR_MS;
-        var shift = prevShift + (d.shift - prevShift) * Math.max(0, Math.min(1, (hour - 7) / 10));
-        var bump = Math.max(0, v - rest);
-        var fade = fadeFrom * Math.max(0, 1 - (t - nowMs) / WAVE_OFFSET_FADE_MS);
-        v = v - bump * Math.max(0, 1 - d.ratio) + shift + fade;
-        return { v: v, restV: Math.min(v, rest + shift + fade) };
+        var n = Math.floor((t - 5 * HOUR_MS - today) / DAY), v, p;
+        if (n < 0 || (n === 0 && !beforeChargeEnd)) {
+          v = anchorNow + leadExcess((t - lastEnd) / HOUR_MS, last.r);
+          return { v: v, restV: v - Math.max(0, leadExcess((t - lastEnd) / HOUR_MS, last.r) - leadExcess(2, last.r)) };
+        }
+        p = plan(n);
+        if (t <= p.end) {
+          var h = (t - p.start) / HOUR_MS;
+          v = p.dawn + p.r * shape(h) + p.fromNow * Math.max(0, 1 - (t - nowMs) / (3 * HOUR_MS));
+          return { v: v, restV: Math.min(v, p.dawn + p.r * 0.25) };
+        }
+        var since = (t - p.end) / HOUR_MS;
+        v = p.anchor + leadExcess(since, p.r);
+        return { v: v, restV: v - Math.max(0, leadExcess(since, p.r) - leadExcess(2, p.r)) };
       }
     };
   }
