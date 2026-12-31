@@ -7334,6 +7334,11 @@
   var LEAD_TAIL_V_PER_H = 0.012;           // 12時間より後の下がり(1時間あたり)
   // 上昇幅 → 夜9時に残る分(夜9時の電圧 − その日の夜明け前の電圧)。上昇幅が大きくても+0.2V程度で頭打ち。
   var LEAD_RETAIN = [[0, -0.24], [0.27, -0.12], [0.55, -0.06], [0.85, 0.10], [1.15, 0.15], [1.5, 0.20], [2.2, 0.22]];
+  // 朝の電圧が高いほど夜に残る分は小さい(1Vあたり。上昇幅0.5V以下では影響なし)。12.2Vが基準。
+  var LEAD_RETAIN_SLOPE = [[0, 0], [0.5, 0], [0.85, 0.15], [1.15, 0.3], [3, 0.33]];
+  function leadEvening(dawn, rise) {
+    return dawn + interpTable(LEAD_RETAIN, rise) - interpTable(LEAD_RETAIN_SLOPE, rise) * (dawn - 12.2);
+  }
   // 日射の量(晴れの日=1) → 上昇幅(晴れの日=1)
   var LEAD_RISE_BY_SUN = [[0, 0.1], [0.1, 0.24], [0.3, 0.53], [0.5, 0.87], [0.7, 1.0], [2, 1.05]];
   function interpTable(tab, x) {
@@ -7404,12 +7409,9 @@
       if (!made) return null;
       past.push(made);
     }
-    // 晴れた日の上昇幅(曇った日は日射の割合から晴れの場合に引き直す)
-    var rclear = 0;
-    past.forEach(function (p) {
-      var q = sunOf(p.start);
-      rclear = Math.max(rclear, q >= 0.3 ? p.r / interpTable(LEAD_RISE_BY_SUN, q) : p.r);
-    });
+    // 晴れた日の上昇幅・頂点の電圧は、直近の実測の最大(実測より高くは上がらないとみる)
+    var rclear = Math.min(2.2, Math.max.apply(null, past.map(function (p) { return p.r; })));
+    var vmax = Math.max.apply(null, past.map(function (p) { return p.d + p.r; })) + 0.05;
     // 昼の形の手本: 十分に上がった直近の日
     var ref = past.filter(function (p) { return p.r >= 0.8 * rclear; })[0] ||
       past.slice().sort(function (a, b) { return b.r - a.r; })[0];
@@ -7431,7 +7433,7 @@
       var t = p.start + 21 * HOUR_MS;
       if (t <= nowMs && nowMs - t < 5 * DAY) {
         var w = waveReference(points, siteId, t);
-        if (w) gaps.push(w.lastV - (p.d + interpTable(LEAD_RETAIN, p.r)));
+        if (w) gaps.push(w.lastV - leadEvening(p.d, p.r));
       }
     });
     gaps.sort(function (a, b) { return a - b; });
@@ -7442,6 +7444,11 @@
     var beforeChargeEnd = hourNow >= 5 && hourNow < ref.te;
     var last = todayInfo && !beforeChargeEnd ? todayInfo : past.filter(function (p) { return p.start < today; })[0] || past[0];
     var lastEnd = last.start + last.te * HOUR_MS;
+    // 今日の夜明け前の電圧(実測)
+    var dawnNow = points.filter(function (p) {
+      var t = p.fetchedAt.getTime();
+      return t >= today + 4 * HOUR_MS && t < today + 7 * HOUR_MS && t <= nowMs && isPlausibleBat(siteId, p.bat);
+    }).reduce(function (m, p) { return m === null || p.bat < m ? p.bat : m; }, null);
     var anchorNow = latest.lastV - leadExcess((nowMs - lastEnd) / HOUR_MS, last.r);
     var plans = {};
     // n日先(0=今日)の見通し
@@ -7452,13 +7459,13 @@
       var r = rclear * interpTable(LEAD_RISE_BY_SUN, q), dawn, fromNow = 0;
       if (n === 0) {
         // 昼の途中: いまの実測につながる高さにする
-        dawn = todayInfo && hourNow >= 7 ? todayInfo.d : latest.lastV - r * shape(hourNow);
-        fromNow = latest.lastV - (dawn + r * shape(hourNow));
+        dawn = dawnNow !== null ? dawnNow : Math.max(floorV, latest.lastV - r * Math.max(0, shape(hourNow)));
+        fromNow = latest.lastV - Math.min(vmax, dawn + r * shape(hourNow));
       } else {
         var prev = n === 1 && !beforeChargeEnd ? { anchor: anchorNow, r: last.r, end: lastEnd } : plan(n - 1);
         dawn = prev.anchor + leadExcess((start + 6 * HOUR_MS - prev.end) / HOUR_MS, prev.r);
       }
-      var evening = dawn + interpTable(LEAD_RETAIN, r) + bias;
+      var evening = leadEvening(dawn, r) + bias;
       plans[n] = { start: start, dawn: dawn, r: r, end: start + ref.te * HOUR_MS, fromNow: fromNow,
         anchor: evening - leadExcess(21 - ref.te, r), ratio: q, code: code || null, date: jstDateKey(start) };
       return plans[n];
@@ -7477,7 +7484,7 @@
         p = plan(n);
         if (t <= p.end) {
           var h = (t - p.start) / HOUR_MS;
-          v = p.dawn + p.r * shape(h) + p.fromNow * Math.max(0, 1 - (t - nowMs) / (3 * HOUR_MS));
+          v = Math.min(vmax, p.dawn + p.r * shape(h)) + p.fromNow * Math.max(0, 1 - (t - nowMs) / (3 * HOUR_MS));
           return { v: v, restV: Math.min(v, p.dawn + p.r * 0.25) };
         }
         var since = (t - p.end) / HOUR_MS;
