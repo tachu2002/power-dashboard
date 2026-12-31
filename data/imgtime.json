@@ -1,12 +1,11 @@
 {
- "generatedAt": "2026-12-31T04:50:08.217Z",
- "generatedAtMs": 1798692608217,
+ "generatedAt": "2026-12-31T05:00:06.287Z",
+ "generatedAtMs": 1798693206287,
  "sites": {
   "cam01": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692608218,
+   "imageMs": null,
+   "readAtMs": 1798693206288,
+   "error": "fetch failed",
    "osd": [
     1232,
     5
@@ -15,24 +14,10 @@
    "sameSinceMs": 1798692608218,
    "hashSeenMs": 1798692608218
   },
-  "cam03": {
-   "imageMs": 1798691999000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692608259,
-   "osd": [
-    1065,
-    7
-   ],
-   "hash": "45b0551c82155dd6c9c3bd09f3d2836f61d004ec",
-   "sameSinceMs": 1798692608259,
-   "hashSeenMs": 1798692608259
-  },
   "cam04": {
-   "imageMs": 1798691999000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692608260,
+   "imageMs": null,
+   "readAtMs": 1798693206329,
+   "error": "fetch failed",
    "osd": [
     1185,
     7
@@ -41,139 +26,228 @@
    "sameSinceMs": 1798692608260,
    "hashSeenMs": 1798692608260
   },
-  "cam09": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692609487,
+  "cam03": {
+   "imageMs": null,
+   "readAtMs": 1798693206329,
+   "error": "fetch failed",
    "osd": [
-    1479,
-    5
-   ],
-   "hash": "eb9a95645ff201e4a5daccea6077c9781d3cafa5",
-   "sameSinceMs": 1798692609487,
-   "hashSeenMs": 1798692609487
-  },
-  "cam08": {
-   "imageMs": 1798690200000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692609486,
-   "osd": [
-    1504,
-    5
-   ],
-   "hash": "128ad49a494ae4c878fe4e980a7733726cf6df7a",
-   "sameSinceMs": 1798690807332,
-   "hashSeenMs": 1798692609486
-  },
-  "cam11": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692609615,
-   "osd": [
-    1039,
-    6
-   ],
-   "hash": "d62b6163c87f4cfc2956a6f6231d9f0c6e236013",
-   "sameSinceMs": 1798692609615,
-   "hashSeenMs": 1798692609615
-  },
-  "cam13": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692609969,
-   "osd": [
-    1200,
+    1065,
     7
    ],
-   "hash": "9400e8382e004b9a6ee44901bb0e1806e55aef9a",
-   "sameSinceMs": 1798692609969,
-   "hashSeenMs": 1798692609969
+   "hash": "45b0551c82155dd6c9c3bd09f3d2836f61d004ec",
+   "sameSinceMs": 1798692608259,
+   "hashSeenMs": 1798692608259
+  },
+  "cam02": {
+   "imageMs": null,
+   "readAtMs": 1798693206328,
+   "error": "fetch failed",
+   "osd": [
+    936,
+    6
+   ],
+   "hash": "19dabfc74dff669a959678dc6d5fe355e3e0518f",
+   "sameSinceMs": 1798692608258,
+   "hashSeenMs": 1798692608258
+  },
+  "cam08": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693216825,
+   "osd": [
+    1505,
+    5
+   ],
+   "hash": "885721961a495cb3f996ca0209b00bc1e117e81e",
+   "sameSinceMs": 1798693216825,
+   "hashSeenMs": 1798693216825
   },
   "cam12": {
    "imageMs": 1798692000000,
    "confirmed": true,
    "votes": 3,
-   "readAtMs": 1798692609968,
+   "readAtMs": 1798693216829,
    "osd": [
     1121,
     6
    ],
    "hash": "e644359abb82dacbb179cefa8ae08f0eeeef4972",
    "sameSinceMs": 1798692609968,
-   "hashSeenMs": 1798692609968
+   "hashSeenMs": 1798693216829
   },
-  "cam14": {
-   "imageMs": 1798691999000,
+  "cam11": {
+   "imageMs": 1798692599000,
    "confirmed": true,
    "votes": 3,
-   "readAtMs": 1798692610082,
+   "readAtMs": 1798693216828,
    "osd": [
-    976,
-    6
+    1040,
+    7
    ],
-   "hash": "b07a45f5fdd46c774c6998c72d7705e7c21c7f11",
-   "sameSinceMs": 1798692610082,
-   "hashSeenMs": 1798692610082
+   "hash": "c5abf086832eed5a3f69a0db183896b7cab252b5",
+   "sameSinceMs": 1798693216828,
+   "hashSeenMs": 1798693216828
+  },
+  "cam09": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693216827,
+   "osd": [
+    1480,
+    5
+   ],
+   "hash": "0709db6bfb0e81d53995d683dcf1c30ac7042de5",
+   "sameSinceMs": 1798693216827,
+   "hashSeenMs": 1798693216827
+  },
+  "cam13": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693220472,
+   "osd": [
+    1200,
+    5
+   ],
+   "hash": "0bfe5e94874eb0e8e6561511fb493c874c5e6555",
+   "sameSinceMs": 1798693220472,
+   "hashSeenMs": 1798693220472
   },
   "cam36": {
    "imageMs": 1798602000000,
    "confirmed": true,
    "votes": 3,
-   "readAtMs": 1798692610218,
+   "readAtMs": 1798693220761,
    "osd": [
     959,
     5
    ],
    "hash": "dd709e27385cbb3c320e1eeaa959ebf712379678",
    "sameSinceMs": 1798602609484,
-   "hashSeenMs": 1798692610218
+   "hashSeenMs": 1798693220761
   },
   "cam40": {
-   "imageMs": 1798692000000,
+   "imageMs": 1798692600000,
    "confirmed": true,
    "votes": 3,
-   "readAtMs": 1798692610372,
+   "readAtMs": 1798693220761,
    "osd": [
-    1128,
-    5
-   ],
-   "hash": "c1ca6ccfebb0e6023f25267b991fb4a5b7285e2a",
-   "sameSinceMs": 1798692610372,
-   "hashSeenMs": 1798692610372
-  },
-  "cam42": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692610574,
-   "osd": [
-    1545,
+    1129,
     6
    ],
-   "hash": "6e2cb0729c2cece2325c319a9ada0edda22cb8ca",
-   "sameSinceMs": 1798692610574,
-   "hashSeenMs": 1798692610574
+   "hash": "7676ffd2d5e8a2ef1472dd042904c0b23b1d8ef8",
+   "sameSinceMs": 1798693220761,
+   "hashSeenMs": 1798693220761
   },
-  "cam43": {
-   "imageMs": 1798692000000,
+  "cam14": {
+   "imageMs": 1798692599000,
    "confirmed": true,
    "votes": 3,
-   "readAtMs": 1798692610683,
+   "readAtMs": 1798693220760,
+   "osd": [
+    976,
+    6
+   ],
+   "hash": "ec8482add736fb6fd63314d59e59f73d7c29798b",
+   "sameSinceMs": 1798693220760,
+   "hashSeenMs": 1798693220760
+  },
+  "cam42": {
+   "imageMs": 1798692599000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693221296,
+   "osd": [
+    1544,
+    6
+   ],
+   "hash": "947758fe675ca3f04281dbf9683fd61eb8171e44",
+   "sameSinceMs": 1798693221296,
+   "hashSeenMs": 1798693221296
+  },
+  "cam43": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693221297,
    "osd": [
     1519,
     5
    ],
-   "hash": "613aaf76e7fa82afbdc2b23aad9bb0a018487558",
-   "sameSinceMs": 1798692610683,
-   "hashSeenMs": 1798692610683
+   "hash": "8bf9c1182e59131a0f7dfa88c4e54f57f9be6be2",
+   "sameSinceMs": 1798693221297,
+   "hashSeenMs": 1798693221297
+  },
+  "cam46": {
+   "imageMs": 1798692599000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693221778,
+   "osd": [
+    1247,
+    5
+   ],
+   "hash": "af8246929d23f1ecaae5755dd04b52b38a19d57d",
+   "sameSinceMs": 1798693221778,
+   "hashSeenMs": 1798693221778
+  },
+  "cam47": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693222185,
+   "osd": [
+    1015,
+    5
+   ],
+   "hash": "a32a7f796abd36f7a298e2fa92e26a95db331a43",
+   "sameSinceMs": 1798693222185,
+   "hashSeenMs": 1798693222185
+  },
+  "cam52": {
+   "imageMs": 1798692600000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693222574,
+   "osd": [
+    1224,
+    31
+   ],
+   "hash": "135e74e4fbeb6f3698931ab44e51b3579d7a012d",
+   "sameSinceMs": 1798693222574,
+   "hashSeenMs": 1798693222574
+  },
+  "cam53": {
+   "imageMs": 1798692601000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693222996,
+   "osd": [
+    1416,
+    5
+   ],
+   "hash": "a480a14c6f63b0f852f0d6390acb5868413424f8",
+   "sameSinceMs": 1798693222996,
+   "hashSeenMs": 1798693222996
+  },
+  "cam54": {
+   "imageMs": 1798691912000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693223297,
+   "osd": [
+    1623,
+    5
+   ],
+   "hash": "f50e49f2f5e3c3a111dac789d614547940e02161",
+   "sameSinceMs": 1798693223297,
+   "hashSeenMs": 1798693223297
   },
   "cam41": {
    "imageMs": null,
-   "readAtMs": 1798692610574,
+   "readAtMs": 1798693221017,
    "raws": [
     "7 7",
     "7 7 7 7 7 7 660",
@@ -186,28 +260,24 @@
    ],
    "hash": "138806e731ddf8c276881256e06c098e12fb9b3b",
    "sameSinceMs": 1797316817325,
-   "hashSeenMs": 1798692610574
+   "hashSeenMs": 1798693221017
   },
-  "cam45": {
-   "imageMs": null,
-   "readAtMs": 1798692611026,
-   "raws": [
-    "7 7",
-    "7 7 7 7 7 7 660",
-    "",
-    "",
-    "4 4 4 4 4",
-    "",
-    "7 7 7 7",
-    ""
+  "cam55": {
+   "imageMs": 1798692599000,
+   "confirmed": true,
+   "votes": 3,
+   "readAtMs": 1798693223553,
+   "osd": [
+    1625,
+    7
    ],
-   "hash": "138806e731ddf8c276881256e06c098e12fb9b3b",
-   "sameSinceMs": 1797316821286,
-   "hashSeenMs": 1798692611026
+   "hash": "6abc8a06f19a8c2b392de5339e34a975cbbadd0d",
+   "sameSinceMs": 1798693223553,
+   "hashSeenMs": 1798693223553
   },
   "cam44": {
    "imageMs": null,
-   "readAtMs": 1798692611025,
+   "readAtMs": 1798693221297,
    "raws": [
     "7 7",
     "7 7 7 7 7 7 660",
@@ -220,106 +290,24 @@
    ],
    "hash": "138806e731ddf8c276881256e06c098e12fb9b3b",
    "sameSinceMs": 1797316820950,
-   "hashSeenMs": 1798692611025
+   "hashSeenMs": 1798693221297
   },
-  "cam46": {
-   "imageMs": 1798691999000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692613154,
-   "osd": [
-    1247,
-    5
-   ],
-   "hash": "f4be374c5c7979a5b46a50dc06084657f5f0145d",
-   "sameSinceMs": 1798692613154,
-   "hashSeenMs": 1798692613154
-  },
-  "cam47": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692613518,
-   "osd": [
-    1015,
-    5
-   ],
-   "hash": "e8dede157e51ce16f2faed5aa45c456fd7a3f407",
-   "sameSinceMs": 1798692613518,
-   "hashSeenMs": 1798692613518
-  },
-  "cam53": {
-   "imageMs": 1798691999000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692613921,
-   "osd": [
-    1417,
-    6
-   ],
-   "hash": "56f716d16c2d3d8074b96f9f2ec51288e2f9313a",
-   "sameSinceMs": 1798692613921,
-   "hashSeenMs": 1798692613921
-  },
-  "cam52": {
-   "imageMs": 1798692000000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692613618,
-   "osd": [
-    1225,
-    30
-   ],
-   "hash": "7f718550a9daef006c2d96951989bb1853a7609e",
-   "sameSinceMs": 1798692613618,
-   "hashSeenMs": 1798692613618
-  },
-  "cam02": {
+  "cam45": {
    "imageMs": null,
-   "readAtMs": 1798692608258,
+   "readAtMs": 1798693221777,
    "raws": [
-    "1 1",
+    "7 7",
+    "7 7 7 7 7 7 660",
     "",
     "",
-    "1 20261",
-    "6 . 0",
-    "1 2026/12",
+    "4 4 4 4 4",
     "",
-    "1 2026124"
+    "7 7 7 7",
+    ""
    ],
-   "osd": [
-    936,
-    6
-   ],
-   "hash": "19dabfc74dff669a959678dc6d5fe355e3e0518f",
-   "sameSinceMs": 1798692608258,
-   "hashSeenMs": 1798692608258
-  },
-  "cam54": {
-   "imageMs": 1798691313000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692614373,
-   "osd": [
-    1623,
-    5
-   ],
-   "hash": "44d394811269b2bfdec8530338adba039f69980c",
-   "sameSinceMs": 1798692614373,
-   "hashSeenMs": 1798692614373
-  },
-  "cam55": {
-   "imageMs": 1798691999000,
-   "confirmed": true,
-   "votes": 3,
-   "readAtMs": 1798692614374,
-   "osd": [
-    1623,
-    5
-   ],
-   "hash": "bbf2d9e82975a940bc3276ab98658a328b230aa0",
-   "sameSinceMs": 1798692614374,
-   "hashSeenMs": 1798692614374
+   "hash": "138806e731ddf8c276881256e06c098e12fb9b3b",
+   "sameSinceMs": 1797316821286,
+   "hashSeenMs": 1798693221777
   }
  }
 }
