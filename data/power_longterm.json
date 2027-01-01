@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-31T12:11:21.109Z",
+  "generatedAt": "2027-01-01T00:20:07.837Z",
   "source": "relay-daily-api",
   "sites": 27,
   "from": "2026-06-13",
-  "to": "2026-12-30",
+  "to": "2026-12-31",
   "tempC": {
     "2026-06-13": 21.2,
     "2026-06-14": 22.2,
@@ -205,7 +205,8 @@
     "2026-12-27": 3.8,
     "2026-12-28": 5.1,
     "2026-12-29": 8.1,
-    "2026-12-30": 7
+    "2026-12-30": 7,
+    "2026-12-31": 7.6
   },
   "days": {
     "2026-06-13": {
@@ -48011,6 +48012,215 @@
         "genWh": 110.8,
         "loadWh": 106.5,
         "pvPeakW": 31.9
+      }
+    },
+    "2026-12-31": {
+      "cam11": {
+        "v0": 12.06,
+        "balWh": -47.5,
+        "vmin": 11.86,
+        "vmax": 12.78,
+        "genWh": 42.6,
+        "loadWh": 90.1,
+        "pvPeakW": 14
+      },
+      "cam01": {
+        "v0": 12.15,
+        "balWh": -57.1,
+        "vmin": 11.91,
+        "vmax": 12.8,
+        "genWh": 37.8,
+        "loadWh": 94.9,
+        "pvPeakW": 13.9
+      },
+      "cam41": {
+        "v0": 12.35,
+        "balWh": -0.7,
+        "vmin": 12.23,
+        "vmax": 13.07,
+        "genWh": 16.1,
+        "loadWh": 16.8,
+        "pvPeakW": 5.3
+      },
+      "cam42": {
+        "v0": 12.09,
+        "balWh": -29,
+        "vmin": 11.88,
+        "vmax": 12.7,
+        "genWh": 48.6,
+        "loadWh": 77.6,
+        "pvPeakW": 15.5
+      },
+      "cam43": {
+        "v0": 12.22,
+        "balWh": -41.5,
+        "vmin": 11.86,
+        "vmax": 12.62,
+        "genWh": 42.1,
+        "loadWh": 83.6,
+        "pvPeakW": 13.9
+      },
+      "cam44": {
+        "v0": 12.29,
+        "balWh": -19.2,
+        "vmin": 12.13,
+        "vmax": 12.64,
+        "genWh": 13.6,
+        "loadWh": 32.8,
+        "pvPeakW": 5
+      },
+      "cam46": {
+        "v0": 12.29,
+        "balWh": -68.4,
+        "vmin": 11.98,
+        "vmax": 12.65,
+        "genWh": 46.1,
+        "loadWh": 114.5,
+        "pvPeakW": 14.1
+      },
+      "cam47": {
+        "v0": 12.15,
+        "balWh": -59.8,
+        "vmin": 11.95,
+        "vmax": 12.8,
+        "genWh": 49.5,
+        "loadWh": 109.3,
+        "pvPeakW": 16.6
+      },
+      "cam40": {
+        "v0": 12.2,
+        "balWh": -60.2,
+        "vmin": 12.01,
+        "vmax": 12.9,
+        "genWh": 47,
+        "loadWh": 107.2,
+        "pvPeakW": 15.1
+      },
+      "cam45": {
+        "v0": 12.29,
+        "balWh": -10.4,
+        "vmin": 12.07,
+        "vmax": 12.84,
+        "genWh": 18.5,
+        "loadWh": 28.9,
+        "pvPeakW": 6.1
+      },
+      "cam03": {
+        "v0": 12.28,
+        "balWh": -53.6,
+        "vmin": 12.04,
+        "vmax": 12.88,
+        "genWh": 38.1,
+        "loadWh": 91.7,
+        "pvPeakW": 13.8
+      },
+      "cam14": {
+        "v0": 12.18,
+        "balWh": -88.8,
+        "vmin": 11.95,
+        "vmax": 12.7,
+        "genWh": 22.5,
+        "loadWh": 111.3,
+        "pvPeakW": 10.8
+      },
+      "cam13": {
+        "v0": 12.26,
+        "balWh": -42.9,
+        "vmin": 12.05,
+        "vmax": 12.86,
+        "genWh": 48.7,
+        "loadWh": 91.6,
+        "pvPeakW": 14.4
+      },
+      "cam12": {
+        "v0": 12.36,
+        "balWh": -35.4,
+        "vmin": 12.22,
+        "vmax": 12.97,
+        "genWh": 47.5,
+        "loadWh": 82.9,
+        "pvPeakW": 13.5
+      },
+      "cam08": {
+        "v0": 12.17,
+        "balWh": -52,
+        "vmin": 11.93,
+        "vmax": 12.81,
+        "genWh": 46.2,
+        "loadWh": 98.2,
+        "pvPeakW": 14.2
+      },
+      "cam09": {
+        "v0": 12.34,
+        "balWh": -83.4,
+        "vmin": 12.09,
+        "vmax": 12.78,
+        "genWh": 33.2,
+        "loadWh": 116.6,
+        "pvPeakW": 13.6
+      },
+      "cam36": {
+        "v0": null,
+        "balWh": 0,
+        "vmin": null,
+        "vmax": null,
+        "genWh": 0,
+        "loadWh": 0,
+        "pvPeakW": 0
+      },
+      "cam04": {
+        "v0": 12.14,
+        "balWh": -52.6,
+        "vmin": 11.96,
+        "vmax": 12.86,
+        "genWh": 50,
+        "loadWh": 102.6,
+        "pvPeakW": 13.6
+      },
+      "cam02": {
+        "v0": 12.3,
+        "balWh": -86.2,
+        "vmin": 12.11,
+        "vmax": 12.97,
+        "genWh": 55.4,
+        "loadWh": 141.6,
+        "pvPeakW": 17
+      },
+      "cam52": {
+        "v0": 12.07,
+        "balWh": -54.9,
+        "vmin": 11.86,
+        "vmax": 12.87,
+        "genWh": 50.9,
+        "loadWh": 105.8,
+        "pvPeakW": 22
+      },
+      "cam53": {
+        "v0": 12.52,
+        "balWh": -36.3,
+        "vmin": 12.4,
+        "vmax": 13.16,
+        "genWh": 47.7,
+        "loadWh": 84,
+        "pvPeakW": 14.2
+      },
+      "cam55": {
+        "v0": 12.11,
+        "balWh": -51.5,
+        "vmin": 11.87,
+        "vmax": 12.64,
+        "genWh": 50.1,
+        "loadWh": 101.6,
+        "pvPeakW": 17.8
+      },
+      "cam54": {
+        "v0": 12.23,
+        "balWh": -55.5,
+        "vmin": 12.1,
+        "vmax": 12.73,
+        "genWh": 49,
+        "loadWh": 104.5,
+        "pvPeakW": 14.5
       }
     }
   }
